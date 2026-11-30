@@ -135,5 +135,5 @@ node work/fix-china-boundary.mjs --check
 
 - 边界几何、DataV 来源、PIP 测试点或容差发生变化时，必须同步检查构建脚本、`data-geo` 来源注记和本文档。
 - 不得通过手工改点绕过断言，不得删除 India 正向包含或外环健全性检查。
-- 当前工作区没有可核实的 Git 历史或 Git 恢复路径；需要恢复数据时只能使用授权备份。
+- `data-geo` 内联在 `index.html`，边界几何变更可用 `git diff -- index.html` 复核、`git checkout -- index.html` 回滚；重生成前后都先确认 `git status`，不使用 `git reset --hard`、`git clean -fd` 清除他人改动。
 - 官方标准地图、审图号和发布要求发生变化时，应重新人工核对，而不是仅重跑技术脚本。

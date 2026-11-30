@@ -6,9 +6,9 @@ import { deflateRawSync, inflateRawSync } from 'node:zlib';
 // 相对项目根目录；无斜杠的模式匹配任意层级的同名文件/目录。
 export const EXCLUDES = [
   '.git/', 'node_modules/', '.env', '.env.*', // 保留 .env.example；不读取私密环境配置
+  '.mimosa/', '.qoder/', '.zcode/', // 本地 Agent 状态目录，与 .gitignore 保持一致
   'work/qa-screenshots/', 'work/gui-artifacts/', 'work/gui/', 'gui-test-screenshots/',
   'w3c-result.json', '*.zip', '.DS_Store', 'Thumbs.db',
-  'Claude后端接入说明.md', '交给GPT的任务.md', // 内部交接，不随分发包分发
 ];
 const REQUIRED = [
   'index.html', 'serve.mjs', 'package.json', 'README.md',

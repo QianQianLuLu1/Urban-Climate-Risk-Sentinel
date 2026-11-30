@@ -34,8 +34,8 @@ MIT 与 Apache-2.0 不要求额外的屏显署名，但“不要求 UI 署名”
 | Blue Bikes、BIKETOWN | GBFS 开放数据 | `ge-credit-extra` 保留 `GBFS: Blue Bikes (Lyft) · BIKETOWN (Lyft)`。 |
 | Esri World Imagery | Esri Master Agreement | Cesium credit 容器保留 `Esri, Maxar, Earthstar Geographics`，不得遮盖或移除。 |
 | NASA GIBS | NASA 开放数据 | imagery provider credit 保留 `NASA EOSDIS GIBS`。 |
-| DataV GeoAtlas areas_v3 | 官方行政区划数据衍生集；具体使用条件以发布页为准 | 保留 `index.html` 的 `data-geo` 来源注释和构建脚本来源 URL；不得把 DataV 描述为审图批准。 |
-| Natural Earth 110m Admin-0 | 公有领域 | 保留 `data-geo` 来源声明；公有领域不免除人工地图合规复核。 |
+| DataV GeoAtlas areas_v3 | 官方行政区划数据衍生集；具体使用条件以发布页为准 | 保留 `index.html` 内 GeoJSON 装载注记（只记数据集名，不含 URL）与 `work/fix-china-boundary.mjs` 固化的 DataV 来源 URL；不得把 DataV 描述为审图批准。 |
+| Natural Earth 110m Admin-0 | 公有领域 | 保留 GeoJSON 装载注记中的 Natural Earth 来源声明；公有领域不免除人工地图合规复核。 |
 | 气候风险数据源 | 逐源条件见 `DATA_SOURCES.md` 第七节 | `supabase/functions/climate/core.mjs` 的 `sources[]` 是强制契约；前端简报必须展示实际使用源的名称、许可和 URL。中央气象台、WAQI、GDACS 等有专门归因要求的来源不得省略。 |
 
 CelesTrak、USGS、NOAA NHC / nowCOAST、NIFC WFIGS、NASA FIRMS 等公开数据源按各自条款使用；即使没有强制屏显署名，也不得删除现有来源元数据或把接入成功表述为条款已获批准。

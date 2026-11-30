@@ -5,7 +5,7 @@
 ## 1. 当前环境事实
 
 - 应用根目录就是本文件所在目录。
-- 当前不是 Git 仓库，没有 `.git`、`.gitignore` 或 Supabase 本地配置文件。
+- 当前目录是 Git 仓库：分支 `master`，远端 `origin` 指向 GitHub 上的 `Urban-Climate-Risk-Sentinel`，`.gitignore` 已受跟踪。没有 `supabase/config.toml` 等 Supabase 本地配置文件，也未建立 `.gitattributes`；提交数与 tracked 文件数以 `git log`、`git ls-files` 输出为准。
 - `package.json` 没有 npm `dependencies` 或 `devDependencies`，当前没有 lockfile；运行与现有脚本无需 `npm install`。
 - 当前没有 `work/gui/`。`work/gui-check.mjs` 是开发期浏览器检查入口，但本项目未附带 Playwright 运行依赖或可复核的 GUI 基线，不能据其存在宣称已完成浏览器验收。
 - 当前未部署公网服务。本地服务器只监听 `127.0.0.1`，不监听所有网卡。
@@ -79,7 +79,7 @@ Windows 可双击 `start.bat`，macOS / Linux 可执行 `./start.sh`。启动脚
 ### 3.2 密钥边界
 
 - 不要把真实密钥写入源码、文档、日志、样例或 `.env.example`。
-- 当前没有 `.gitignore`，不能假定 `.env` 已被 Git 忽略；恢复或初始化 Git 仓库前，必须先建立并核验忽略规则。
+- `.env` 由仓库 `.gitignore` 忽略，当前不受跟踪（可用 `git check-ignore -v .env` 复核）；但忽略规则不构成密钥保护边界——真实密钥仍严禁写入 `.env` 以外的任何文件，`.env.example` 只登记变量名，提交前必须核对 `git status` 与 `git diff --staged`。
 - 气候服务端密钥只从环境变量读取，不提供界面填写入口；未配置时对应子源跳过，路由仍返回明确状态。
 - 上帝视角的 FIRMS / OpenAI 密钥和智能体的用户密钥可由使用者在界面填写，保存在本机浏览器 `localStorage`，仅经请求头交给本地代理。代理不记录、不回传这些长期密钥。
 - LLM 先通过 `/api/llm/exchange` 换取 30 分钟 HMAC 短期令牌，再以 Bearer 令牌调用 `/api/llm/chat`。服务端环境密钥与用户自带密钥是两条独立通道。
@@ -255,4 +255,4 @@ supabase functions deploy llm --project-ref <project-ref>
 node work/pack.mjs --dry-run
 ```
 
-文件清单和压缩大小以命令输出为准。正式 `npm run pack` 会生成 ZIP，执行前必须人工审查完整清单，尤其检查本地工具状态、日志、审计产物与私密文件。打包器的必需文件、疑似密钥、体积和 CRC 检查不能替代人工复核；复核完成前不要执行正式打包。
+文件清单和压缩大小以命令输出为准。正式 `npm run pack` 会生成 ZIP：环境文件（保留 `.env.example`）、`.git/`、`node_modules/` 与本地 Agent 状态目录（`.mimosa/`、`.qoder/`、`.zcode/`）已被排除规则跳过，但日志、PDF/PPTX 与 `work/ui-audit-*` 一类审计目录不在排除范围，执行前必须人工审查完整清单。打包器的必需文件、疑似密钥、体积和 CRC 检查不能替代人工复核；复核完成前不要执行正式打包。

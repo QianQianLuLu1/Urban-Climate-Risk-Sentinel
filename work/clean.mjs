@@ -31,13 +31,13 @@ const args = new Set(process.argv.slice(2));
 const DRY_RUN = args.has('--dry-run');
 const ASSUME_YES = args.has('--yes') || args.has('-y');
 
-/** 待删除清单。gitRecoverable 是历史仓库时期的记录；当前工作区无 .git，不能据此承诺可恢复。 */
+/** 待删除清单，兼作清理台账。gitRecoverable 表示该路径在仓库中的可恢复性：仓库已初始化，true 项可由提交历史找回，false 项被 .gitignore 忽略、删除前必须自行备份。 */
 const DELETIONS = [
   // —— 目录：均被 .gitignore 忽略，删除后无法从 git 恢复 ——
   { path: 'outputs', gitRecoverable: false, reason: '弃用构建产物（outputs/world-cities.html，早期多文件版本）' },
   { path: 'gui-test-screenshots', gitRecoverable: false, reason: '历史 GUI 测试截图（44 张，2026-09-26/30）' },
   { path: 'work/ui-audit', gitRecoverable: false, reason: '历史 UI 审计/验收截图与报告（69 张 PNG + 日志 + ACCEPTANCE-REPORT）' },
-  // —— 文件：历史仓库时期曾标记为 git 可恢复；当前无 .git，执行前必须自行备份 ——
+  // —— 文件：标记为 git 可恢复；仓库已初始化，执行前仍应先确认 git status 干净 ——
   { path: 'work/inject.mjs', gitRecoverable: true, reason: '弃用构建脚本（向 outputs/ 注入陆地数据）' },
   { path: 'work/check.mjs', gitRecoverable: true, reason: '早期原型快照（46KB，无引用，逻辑已内联进 index.html）' },
   { path: 'work/land2js.mjs', gitRecoverable: true, reason: '一次性数据转换脚本（TopoJSON → land-data.js）' },
@@ -50,6 +50,10 @@ const DELETIONS = [
   { path: 'work/UI-OVERHAUL-REPORT.md', gitRecoverable: true, reason: '历史改版报告（2026-10-02）' },
   { path: 'RESPONSIVE-REPORT.md', gitRecoverable: true, reason: '历史响应式改造说明（2026-10-01，已被 10-02 改版覆盖）' },
   { path: 'standalone-offline', gitRecoverable: true, recoverFrom: '62115e9', reason: '目录形态独立运行版（2026-10-06 起由 offline-preview/ 单文件预览版取代，构建器改为 work/build-standalone.mjs 单文件形态）' },
+  // —— 2026-12-01 文档盘点轮次已清理的生成产物（保留为台账，重跑时按「不存在」列出）——
+  { path: 'work/backend-live-beijing.json', gitRecoverable: true, reason: '2026-11-15 后端在线验证输出，全库零引用，可由 npm run check:backend 重生成（本轮已 git rm）' },
+  { path: 'work/backend-validation.log', gitRecoverable: false, reason: '同日期验证日志，被 .gitignore 忽略且无引用（本轮已删除）' },
+  { path: 'work/ui-audit-20261118', gitRecoverable: false, reason: '2026-11-18 审计轮次截图与临时静态服务器，被 .gitignore 忽略（本轮已删除）' },
 ];
 
 async function pathExists(p) {

@@ -1,12 +1,12 @@
 # 密钥处理说明（SECURITY）
 
-本项目的密钥模型与边界约定，以及恢复 Git 仓库后可用的密钥扫描与处置流程。
+本项目的密钥模型与边界约定，以及本仓库可直接执行的密钥扫描与处置流程。
 
 ## 1. 密钥模型（三类）
 
 | 类别 | 密钥 | 存放位置 | 通路 |
 |---|---|---|---|
-| 服务端密钥 | `CLIMATE_FIRMS_MAP_KEY`、`CLIMATE_WAQI_TOKEN`、`LLM_API_KEY` 等 | `.env` 或进程环境变量；当前目录没有 `.gitignore`，不能声称已被 Git 忽略 | 仅由 `serve.mjs` / Edge Function 在服务端内存中读取并转发给对应功能上游；不落盘、不写日志、不回传浏览器 |
+| 服务端密钥 | `CLIMATE_FIRMS_MAP_KEY`、`CLIMATE_WAQI_TOKEN`、`LLM_API_KEY` 等 | `.env` 或进程环境变量；`.env` 已被仓库 `.gitignore` 忽略且不受跟踪 | 仅由 `serve.mjs` / Edge Function 在服务端内存中读取并转发给对应功能上游；不落盘、不写日志、不回传浏览器 |
 | 用户密钥 | NASA FIRMS MAP_KEY、OpenAI `sk-`（语音问答）、LLM 自带密钥 | 用户浏览器 localStorage：`earth.ge_key_firms`、`earth.ge_key_openai`、`earth.ma_key`（逻辑键 `ge_key_firms` / `ge_key_openai` 由 store 添加 `earth.` 前缀） | 长期密钥仅经 `x-ge-key` 交给本机 `serve.mjs` 换取功能或短期令牌；后续 `/api/llm/chat` 的 `authorization` 携带 Bearer 短期令牌。正式长期密钥不回传浏览器、不落盘 |
 | 无密钥公开数据 | Open-Meteo、USGS、GDACS、NHC、CelesTrak、NIFC、OSRM 等 | — | 浏览器直连或本机代理白名单中转，出站 URL 统一过 `assertPublicHttpUrl`（拒绝环回/私有/保留地址） |
 
@@ -22,18 +22,18 @@ Agent（自动化编码助手）不得读取、展示、复制、记录或转发
 
 ## 3. 仓库卫生
 
-- 当前目录不是 Git 仓库，不存在 `.git`、`.gitignore`、`.gitattributes`、`.zcodeignore`；不能声称任何文件已被 Git 或 Agent 忽略。
-- `pack.mjs` 对环境文件有独立排除规则，但不会自动排除日志、PDF/PPTX、本地工具状态或 GUI 审计目录；交付前必须审查清单。
-- 若恢复 Git 仓库，应建立并核验 `.gitignore` / `.zcodeignore`，至少覆盖 `.env` / `.env.*`（保留 `.env.example`）、`*.log`、IDE 配置及 `*.pem` / `*.key` / `*.p12` / `*.pfx` / `*.jks`；提交前检查 `git status` 与 `git diff --staged`。
+- 当前目录是 Git 仓库，`.gitignore` 已受跟踪，覆盖 `.env` / `.env.*`（保留 `.env.example`）、`*.pem` / `*.key` / `*.p12` / `*.pfx` / `*.jks` / `id_rsa*`、`*.log` / `*.tmp`、`work/ui-audit-*/`、`gui-test-screenshots/`、本地 Agent 状态目录（`.mimosa/`、`.zcode/`、`.qoder/`）与 `node_modules/`。尚未建立 `.gitattributes` 与 `.zcodeignore`。
+- `pack.mjs` 的排除规则独立于 `.gitignore`：环境文件（保留 `.env.example`）、`.git/`、`node_modules/`、本地 Agent 状态目录（`.mimosa/`、`.qoder/`、`.zcode/`）、`*.zip` 与 `w3c-result.json` 不入库；但**不会**自动排除日志、PDF/PPTX 或 GUI 审计截图目录（如 `work/ui-audit-*`），交付前必须审查清单。
+- 忽略规则只对未跟踪文件生效，不会自动把已入库的文件移出历史。新增私密文件形态时先补 `.gitignore`，再用 `git check-ignore -v <路径>` 核验；提交前检查 `git status` 与 `git diff --staged`。
 
 ## 4. 密钥扫描命令
 
-> 以下 Git 历史扫描命令仅适用于保留 `.git` 元数据的克隆或已初始化仓库。当前源码目录不是 Git 仓库，不能据此宣称已完成历史扫描；当前应使用文件系统扫描工具检查交付目录。
+> 本仓库已初始化 Git，以下历史扫描命令可直接执行。`vendor/`、`data/samples/`、`offline-preview/` 含大量已知的 SHA-256 与十六进制字符串，扫描时须按路径排除后再判读命中项。
 
 工作区扫描（推荐 gitleaks，检测 150+ 种密钥模式，含熵值启发式）：
 
 ```bash
-# 仅适用于含 .git 的仓库：当前工作区 + 全部 git 历史
+# 工作区 + 全部 git 历史
 gitleaks detect --source . --redact -v
 # 或仅扫描当前文件系统
 gitleaks detect --source . --no-git --redact -v
@@ -44,7 +44,7 @@ gitleaks detect --source . --no-git --redact -v
 或 trufflehog（含历史与 verify 能力）：
 
 ```bash
-# 仅适用于含 .git 的仓库
+# 含提交历史
 trufflehog git file://. --only-verified
 # 当前文件系统
 trufflehog filesystem . --only-verified
@@ -53,25 +53,25 @@ trufflehog filesystem . --only-verified
 零依赖手工兜底（模式化正则）：
 
 ```bash
-# 仅适用于含 .git 的仓库；vendor/、data/samples/、offline-preview/ 含大量已知 SHA-256/十六进制误报
+# 工作区检索；vendor/、data/samples/、offline-preview/ 含大量已知 SHA-256/十六进制误报
 git grep -I -nE '(sk-[A-Za-z0-9]{20,}|[0-9a-f]{32,}|AKIA[0-9A-Z]{16}|xox[baprs]-[A-Za-z0-9-]{10,})' \
   -- ':(exclude)vendor' ':(exclude)data/samples' ':(exclude)offline-preview'
 
-# 以下两条同样仅适用于恢复 Git 后：检查历史引入/删除过这些模式的提交
+# 以下两条检查历史引入/删除过这些模式的提交
 git log -S 'sk-' --oneline --all
 git log -S 'MAP_KEY=' --oneline --all
 ```
 
-> 正则命中不等于确认泄露；必须人工核查。当前源码目录不是 Git 仓库，上述 Git 命令不可用，也不能据此宣称已完成历史扫描。当前应使用文件系统扫描工具检查交付目录。
+> 正则命中不等于确认泄露；必须人工核查，并结合 `git log -S` 判断字符串是否仍存在于当前工作区、还是只留在历史提交中。
 
 ## 5. 发现密钥后的处置流程
 
-> 本节中的 Git 命令仅适用于恢复并核实 Git 仓库之后；当前无 Git 环境，先执行吊销、轮换和文件系统排查。
+> 吊销与轮换永远先于任何 Git 操作。本仓库已初始化 Git，下列命令可直接用于确认暴露面。
 
 1. **立即吊销**：在上游服务商控制台（FIRMS / OpenAI / LLM 服务商…）吊销或禁用该密钥——这是第一优先级，先于任何 Git 操作。
 2. **轮换**：签发新密钥，更新本地 `.env`（不入库），确认新密钥未出现在任何会提交的文件中。
 3. **评估暴露面**：`git log -S '<密钥前缀>'` / `gitleaks detect` 确认密钥进入过哪些提交、是否曾被推送到远端；视暴露范围通知必要的相关方。
-4. **清理历史**（仅恢复 Git 后，且确认需要时）：使用 `git filter-repo`（或 BFG Repo-Cleaner）重写历史移除密钥文件/字符串，然后与所有协作者协调 force push 与重新克隆。示例：
+4. **清理历史**（确认需要时）：使用 `git filter-repo`（或 BFG Repo-Cleaner）重写历史移除密钥文件/字符串。历史重写会改变其后全部提交哈希，需与所有协作者协调 force push 与重新克隆，属不可逆高风险操作，执行前必须确认远端状态并留存一份克隆备份。示例：
    ```bash
    pip install git-filter-repo
    git filter-repo --invert-paths --path .env        # 移除整文件

@@ -9,7 +9,7 @@
 
 | 数据源 | 官方 URL | 许可证 / 条款 | 免密钥 | 需注册 | 用途 | 归因文案 | 核实日期 |
 |---|---|---|---|---|---|---|---|
-| Open-Meteo Forecast API | https://open-meteo.com/ | https://open-meteo.com/en/license （CC BY 4.0，非商用/商用均免费需署名） | 是 | 否（高频商用需注册拿 key，本项目未用） | 八城展签实时天气（`/api/weather`，本地代理与 Supabase Edge Function 共用 core） | 展签页脚 "天气 Open-Meteo (CC BY 4.0)" | 2026-10-04 |
+| Open-Meteo Forecast API | https://open-meteo.com/ | https://open-meteo.com/en/license （CC BY 4.0，非商用/商用均免费需署名） | 是 | 否（高频商用需注册拿 key，本项目未用） | 八城展签实时天气（`/api/weather`，本地代理与 Supabase Edge Function 共用 core） | 展签页脚 "天气 Open-Meteo（CC BY 4.0）"（屏显为全角括号，逐字符照抄） | 2026-10-04 |
 | ExchangeRate-API（open 端点） | https://www.exchangerate-api.com/ | open.er-api.com 免费端点，开放使用 | 是 | 否 | 汇率主源（`/api/rates`） | 展签汇率区标注数据来源 | 2026-10-04 |
 | Frankfurter（ECB 参考汇率） | https://frankfurter.dev/ | 开源（源码 BSD-3）；数据 © European Central Bank | 是 | 否 | 汇率兜底源 | 展签汇率区标注数据来源 | 2026-10-04 |
 
@@ -22,7 +22,7 @@
 | USGS Earthquakes Feed | https://earthquake.usgs.gov/ | 美国政府公有领域（public domain） | 是 | 否 | 地震图层（全天摘要 GeoJSON） | —（公有领域，无强制署名） | 2026-10-04 |
 | NOAA NHC CurrentStorms | https://www.nhc.noaa.gov/ | 美国政府公有领域 | 是 | 否 | 气旋图层（活跃风暴点位/移动矢量） | — | 2026-10-04 |
 | NOAA nowCOAST WMS | https://nowcoast.noaa.gov/ | 美国政府公有领域 | 是 | 否 | 气旋官方预报轨迹与锥形预报叠加、气象雷达反射率叠加（浏览器直连） | — | 2026-10-04 |
-| NASA GIBS WMS | https://worldview.earthdata.nasa.gov/ | NASA 开放数据（公有领域） | 是 | 否 | 近期卫星影像层（VIIRS NOAA-21 每日真彩，日期控件最近 7 天） | `NASA EOSDIS GIBS`（imagery provider credit） | 2026-10-04 |
+| NASA GIBS WMS | https://worldview.earthdata.nasa.gov/ （Worldview 浏览入口；页面实际请求 `https://gibs.earthdata.nasa.gov/wms/epsg4326/best/wms.cgi`） | NASA 开放数据（公有领域） | 是 | 否 | 近期卫星影像层（VIIRS NOAA-21 每日真彩，日期控件最近 7 天） | `NASA EOSDIS GIBS`（imagery provider credit） | 2026-12-01 |
 | NIFC WFIGS 当前过火周界 | https://data-nifc.opendata.arcgis.com/ | 美国政府开放数据 | 是 | 否 | 火线周界层（美国境内，ArcGIS FeatureServer 视野懒加载；实际端点 services3.arcgis.com，同一数据集） | —（政府开放数据） | 2026-10-04 |
 | OSRM on FOSSGIS | https://fossgis.de/ （服务由 FOSSGIS e.V. 运营；API 实际端点 routing.openstreetmap.de） | 实例使用政策（≤1 req/s）；底层数据 ODbL 1.0 | 是 | 否 | 导航路线层（car/bike/foot 三方式，本地代理节流 + 缓存） | 路线信息条标注 `路线数据 © OpenStreetMap 贡献者（ODbL 1.0）/ FOSSGIS` | 2026-10-04 |
 | Open-Meteo Forecast（风场网格） | https://open-meteo.com/ | CC BY 4.0 | 是 | 否 | 风场粒子层（7×7 视野网格 10m 风，浏览器直连批量请求） | `Wind: Open-Meteo (CC BY 4.0)`（`ge-credit-extra` 随层开关） | 2026-10-04 |
@@ -31,19 +31,19 @@
 
 | 数据源 | 官方 URL | 许可证 / 条款 | 免密钥 | 需注册 | 用途 | 归因文案 | 核实日期 |
 |---|---|---|---|---|---|---|---|
-| OpenStreetMap（ODbL 1.0） | https://www.openstreetmap.org/copyright | ODbL 1.0（https://opendatacommons.org/licenses/odbl/1-0/） | 是 | 否 | 数据中心层（4,351 处，jsDelivr 拉取上游 pinned NDJSON） | 点位详情 `· OpenStreetMap（ODbL 1.0）` | 2026-10-04 |
-| OpenInfra Map / OSM 派生大坝 | https://openinframap.org/ | ODbL 1.0（派生自 OSM） | 是 | 否 | 大坝层（704 处，jsDelivr 拉取上游 pinned GeoJSON） | 点位详情 `· OpenInfra Map / OpenStreetMap（ODbL 1.0）` | 2026-10-04 |
+| OpenStreetMap（ODbL 1.0） | https://www.openstreetmap.org/copyright | ODbL 1.0（https://opendatacommons.org/licenses/odbl/1-0/） | 是 | 否 | 数据中心层（快照内 4,351 处；NDJSON 为 pinned 快照，实际取自 gods-eye-view 仓库 `aa16b7c3` 的 jsDelivr 路径，不是 OSM API 直连） | 点位详情 `· OpenStreetMap（ODbL 1.0）` | 2026-12-01 |
+| OpenInfra Map / OSM 派生大坝 | https://openinframap.org/ | ODbL 1.0（派生自 OSM） | 是 | 否 | 大坝层（快照内 704 处；GeoJSON 同样寄存于 gods-eye-view 仓库 `aa16b7c3`，经 jsDelivr 获取；点数以快照为准） | 点位详情 `· OpenInfra Map / OpenStreetMap（ODbL 1.0）` | 2026-12-01 |
 
 ## 四、上帝视角 · 政府开放交通数据
 
 | 数据源 | 官方 URL | 许可证 / 条款 | 免密钥 | 需注册 | 用途 | 归因文案 | 核实日期 |
 |---|---|---|---|---|---|---|---|
-| MBTA GTFS-RT（波士顿） | https://www.mbta.com/developer | 政府开放数据 | 是 | 否（Entur 要求自报 ET-Client-Name，经代理 UA 实现） | 公共交通层 · 7 城 `.pb` 车辆位置透传 | `GTFS-RT: MBTA · CapMetro · Metro Transit · HSL · OVapi · Entur · TransLink (CC0 / CC BY 4.0 / Apache-2.0)`（`ge-credit-extra` 随层开关） | 2026-10-04 |
-| CapMetro GTFS-RT（奥斯汀） | https://www.capmetro.org/ | 政府开放数据 | 是 | 否 | 同上 | 同上 | 2026-10-04 |
+| MBTA GTFS-RT（波士顿） | https://www.mbta.com/developer | 政府开放数据 | 是 | 否（Entur 要求自报 `ET-Client-Name`，代理以同名请求头 `earth-exhibit-local` 发送，与图层通用 UA 分列） | 公共交通层 · 7 城 `.pb` 车辆位置透传 | `GTFS-RT: MBTA · CapMetro · Metro Transit · HSL · OVapi · Entur · TransLink (CC0 / CC BY 4.0 / Apache-2.0)`（`ge-credit-extra` 随层开关） | 2026-10-04 |
+| CapMetro GTFS-RT（奥斯汀） | https://www.capmetro.org/ （官方站点；实际取数端点为 `data.texas.gov` 上的公开数据集） | 政府开放数据 | 是 | 否 | 同上 | 同上 | 2026-12-01 |
 | Metro Transit GTFS-RT（明尼阿波利斯） | https://www.metrotransit.org/developers | 政府开放数据 | 是 | 否 | 同上 | 同上 | 2026-10-04 |
 | HSL GTFS-RT（赫尔辛基） | https://www.hsl.fi/en/hsl-journey-planner-developers | 政府开放数据（CC BY 4.0 口径） | 是 | 否 | 同上 | 同上 | 2026-10-04 |
 | OVapi GTFS-RT（荷兰） | https://gtfs.ovapi.nl/ | 开放数据 | 是 | 否 | 同上 | 同上 | 2026-10-04 |
-| Entur GTFS-RT（挪威） | https://developer.entur.org/ | 开放数据（要求 ET-Client-Name 自报） | 是 | 否 | 同上 | 同上 | 2026-10-04 |
+| Entur GTFS-RT（挪威） | https://developer.entur.org/ （官方站点；实际端点 `https://api.entur.io/realtime/v1/gtfs-rt/vehicle-positions`） | 开放数据（要求 `ET-Client-Name` 自报） | 是 | 否 | 同上 | 同上 | 2026-12-01 |
 | TransLink GTFS-RT（昆士兰） | https://gtfsrt.api.translink.com.au/ | 政府开放数据 | 是 | 否 | 同上 | 同上 | 2026-10-04 |
 | Blue Bikes GBFS（波士顿） | https://gbfs.bluebikes.com/gbfs/gbfs.json | GBFS 开放数据 | 是 | 否 | 共享单车层（gbfs.json 自动发现 + 站点信息/状态合并） | `GBFS: Blue Bikes (Lyft) · BIKETOWN (Lyft)`（`ge-credit-extra` 随层开关） | 2026-10-04 |
 | BIKETOWN GBFS（波特兰） | https://gbfs.biketownpdx.com/gbfs/gbfs.json | GBFS 开放数据 | 是 | 否 | 同上 | 同上 | 2026-10-04 |
@@ -53,23 +53,24 @@
 | 数据源 | 官方 URL | 许可证 / 条款 | 免密钥 | 需注册 | 用途 | 归因文案 | 核实日期 |
 |---|---|---|---|---|---|---|---|
 | NASA FIRMS（VIIRS SNPP 活跃火灾 + MAP_KEY 配额） | https://firms.modaps.eosdis.nasa.gov/api/area/ | NASA 开放数据；MAP_KEY 免费申请、限速 | 否（MAP_KEY 10–30 位数字，保存即经 `/api/firms/status` 校验） | 是（邮箱自助注册即得） | 活跃火灾层（bbox area CSV，视野懒加载） | —（NASA 开放数据） | 2026-10-04 |
-| OpenAI Realtime API（语音问答） | https://platform.openai.com/docs/guides/realtime | OpenAI 商业服务条款 | 否（sk- 密钥，经 `/api/voice/token` 换短期临时令牌后 WebRTC 直连） | 是（用户自有账号；密钥仅经 x-ge-key 发往本机代理） | 面板"语音问答"（21 个工具） | —（服务条款随账号） | 2026-10-04 |
+| OpenAI Realtime API（语音问答） | https://platform.openai.com/docs/guides/realtime （文档入口；实际调用域为 `api.openai.com`：`/v1/realtime/client_secrets` 由 `serve.mjs` 代理换取临时令牌，`/v1/realtime/calls` 由浏览器直连；语音模型受服务端白名单约束） | OpenAI 商业服务条款 | 否（sk- 密钥，经 `/api/voice/token` 换短期临时令牌后 WebRTC 直连） | 是（用户自有账号；密钥仅经 x-ge-key 发往本机代理） | 面板"语音问答"（`GE_VOICE_TOOLS` 注册 21 个工具） | —（服务条款随账号） | 2026-12-01 |
 
 ## 六、底图与代码依赖
 
 | 数据源 | 官方 URL | 许可证 / 条款 | 免密钥 | 需注册 | 用途 | 归因文案 | 核实日期 |
 |---|---|---|---|---|---|---|---|
-| 自然资源部标准地图服务网（合规基准） | http://bzdt.ch.mnr.gov.cn | 官方标准地图发布渠道（地图管理条例） | 是 | 否 | 主版本三维地球底图的唯一合规基准来源：中国边界（含台湾省、藏南、南海诸岛、钓鱼岛、港澳）依据其官方标准地图口径整理核对；审图号待人工核实后补录 | `index.html` data-geo 合规注记 + MAP-COMPLIANCE-NOTES.md 留档 | 2026-10-08 |
+| 自然资源部标准地图服务网（合规基准） | http://bzdt.ch.mnr.gov.cn | 官方标准地图发布渠道（地图管理条例） | 是 | 否 | 主版本三维地球底图的唯一合规基准来源：中国边界（含台湾省、藏南、南海诸岛、钓鱼岛、港澳）依据其官方标准地图口径整理核对；审图号待人工核实后补录 | `index.html` 内 GeoJSON 装载处的来源注记（只记数据集名，不含 URL）+ MAP-COMPLIANCE-NOTES.md 与本台账留档 | 2026-12-01 |
 | 浙江省标准地图服务平台（合规基准） | https://zhejiang.tianditu.gov.cn/standard | 浙江省自然资源主管部门官方标准地图发布渠道 | 是 | 否 | 同上（省级合规基准登记；本项目无浙江省级地图产出，登记备查） | 同上 | 2026-10-08 |
-| Natural Earth 110m Admin-0 | https://www.naturalearthdata.com/ | 公有领域（public domain） | 是 | 否 | 主版本三维地球陆地网格与海岸/国界轮廓（除中国外 176 国，`index.html` data-geo） | —（公有领域免强制署名；`index.html` 内 `data-geo` 块上方注释即来源声明） | 2026-10-08 |
-| DataV GeoAtlas areas_v3（官方行政区划数据衍生） | https://geo.datav.aliyun.com/areas_v3/bound/100000.json | 阿里云 DataV 托管的官方行政区划数据衍生集（中国边界口径含台湾省、藏南、南海诸岛、钓鱼岛、港澳） | 是 | 否 | 中国要素替换源（构建期经 `work/fix-china-boundary.mjs` 合规断言后内联，含台湾并入、藏南入华、印度剔藏南、南海诸岛/钓鱼岛补全） | `index.html` data-geo 合规注记（审图号待人工核实） | 2026-10-08 |
-| Esri World Imagery | https://www.arcgis.com/home/item.html?id=10df2279f9684e4a9f6a7f08febac2a9 | Esri Master Agreement（零密钥影像底图口径，禁止遮盖 credit） | 是 | 否 | 上帝视角 Cesium 影像底图（不使用 Cesium ion；影像无行政界线与注记） | Cesium credit 容器屏显 Esri 署名（不可移除） | 2026-10-04 |
+| Natural Earth 110m Admin-0 | https://www.naturalearthdata.com/ | 公有领域（public domain） | 是 | 否 | 主版本三维地球陆地网格与海岸/国界轮廓（`index.html` `data-geo` 合计 176 个要素，含中国单一要素，即除中国外 175 个要素） | —（公有领域免强制署名；来源只写在 `index.html` 的 GeoJSON 装载注记与本台账——`data-geo` 脚本块本身没有上方注释） | 2026-12-01 |
+| DataV GeoAtlas areas_v3（官方行政区划数据衍生） | https://geo.datav.aliyun.com/areas_v3/bound/100000.json | 阿里云 DataV 托管的官方行政区划数据衍生集（中国边界口径含台湾省、藏南、南海诸岛、钓鱼岛、港澳） | 是 | 否 | 中国要素替换源（构建期经 `work/fix-china-boundary.mjs` 合规断言后内联，含台湾并入、藏南入华、印度剔藏南、南海诸岛/钓鱼岛补全） | `index.html` GeoJSON 装载注记记明 DataV GeoAtlas areas_v3（无 URL；审图号待人工核实） | 2026-12-01 |
+| Esri World Imagery | https://www.arcgis.com/home/item.html?id=10df2279f9684e4a9f6a7f08febac2a9 （条目页；实际瓦片端点 `server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}`） | Esri Master Agreement（零密钥影像底图口径，禁止遮盖 credit） | 是 | 否 | 上帝视角 Cesium 影像底图（不使用 Cesium ion；影像无行政界线与注记） | Cesium credit 容器屏显 Esri 署名（不可移除） | 2026-12-01 |
 | Three.js 0.185.0（本地 vendor 主路径 / jsDelivr 回退镜像） | https://threejs.org/ | MIT | 是 | 否 | Three.js 舞台渲染（`import('three')` importmap 锁定版本，本地 `vendor/three/0.185.0/` 为主路径） | —（MIT 免强制署名，importmap 版本锁定即来源声明） | 2026-10-04 |
 | Cesium 1.124.0 | https://cesium.com/platform/cesiumjs/ | Apache-2.0 | 是 | 否 | 上帝视角影像地球引擎（本地 vendor `vendor/cesium/1.124.0/` 懒加载，jsDelivr 仅回退） | Cesium credit 容器屏显 | 2026-10-04 |
 | satellite.js 6.0.2 | https://github.com/shashwatak/satellite-js | MIT | 是 | 否 | SGP4 递推 / 过境预报 | — | 2026-10-04 |
 | pbf 3.3.0 | https://github.com/mapbox/pbf | MIT（Mapbox） | 是 | 否 | GTFS-RT `.pb` 浏览器端解码 | — | 2026-10-04 |
 | i18next 27.2.7 | https://www.i18next.com/ | MIT | 是 | 否 | 六语言资源初始化、回退与插值；UMD 本地路径 `vendor/i18next/27.2.7/i18next.min.js`，许可证随附于 `vendor/i18next/27.2.7/LICENSE` | 随本地依赖保留版本与 MIT 许可证文件 | 2026-11-27 |
-| jsDelivr CDN | https://www.jsdelivr.com/ | CDN 服务条款 | 是 | 否 | 上游 pinned 数据文件（数据中心/大坝）的分发网络与本地库的回退镜像（项目主路径为本地 vendor/） | — | 2026-10-04 |
+| jsDelivr CDN | https://www.jsdelivr.com/ | CDN 服务条款 | 是 | 否 | 数据中心/大坝 pinned 快照的分发网络（快照寄存于 gods-eye-view 仓库）、本地库的同版本 CDN 回退镜像（主路径为 `vendor/`） | — | 2026-12-01 |
+| npm registry / npmmirror（构建期） | https://registry.npmjs.org/ ；兜底镜像 https://registry.npmmirror.com/ | npm 使用条款；包体仍按各自开源许可 | 是 | 否 | `work/fetch-vendor.mjs` 构建期解出 Cesium、i18next tarball 落地 `vendor/`；校验 registry SRI 与 tarball SHA-256 | 随 `vendor/VENDORS.md` 与 `vendor/vendor-lock.json` 记录 | 2026-12-01 |
 | gods-eye-view（上游项目） | https://github.com/bilawalsidhu/gods-eye-view （pin `aa16b7c3` / v0.2.1） | MIT License © Bilal Sidhu | 是 | 否 | 上帝视角核心逻辑移植来源 | `index.html` GE 区段头部与 `serve.mjs` 头部署名注释（不可移除） | 2026-10-04 |
 
 ## 七、气候风险数据工具箱（/api/climate/*）
@@ -90,13 +91,13 @@
 | USGS Earthquake Catalog（FDSN Web Service） | https://earthquake.usgs.gov/fdsnws/ | 美国政府公有领域 | 是 | 否 | 地震工具（radius/starttime/minmagnitude=2.5 事件查询，`/api/climate/earthquakes`） | 契约 `sources[]` 下发 | 2026-10-05 |
 | NIFC WFIGS 当前过火周界 | https://data-nifc.opendata.arcgis.com/ | 美国政府开放数据 | 是 | 否 | 野火工具主源（美国境内周界，`/api/climate/wildfire`） | 契约 `sources[]` 下发 | 2026-10-05 |
 | NASA FIRMS（VIIRS SNPP 热点） | https://firms.modaps.eosdis.nasa.gov/api/area/ | NASA 开放数据（MAP_KEY 免费申请、限速） | 否（MAP_KEY） | 是（邮箱自助申请即得） | 野火工具热点子源（**密钥仅服务端 env 持有**，与上帝视角图层"用户浏览器持有"通道相互独立） | 契约 `sources[]` 下发 | 2026-10-05 |
-| GDACS 全球灾害事件 | https://www.gdacs.org/ | 欧盟 JRC / 联合国 WFP 开放数据（要求署名 "European Union, GDACS"） | 是 | 否（高频可注册 key，本项目未用） | 灾害事件聚合工具（EQ/TC/FL/WF/DR/VO 六类并发合并，`/api/climate/disasters`；alertlevel 直接采信官方） | 契约 `sources[]` 下发（European Union, GDACS） | 2026-10-05 |
-| World Bank Open Data API | https://api.worldbank.org/v2/ | CC BY 4.0 | 是 | 否 | SDG 指标快照主源（构建期下载 8 指标、中文国名与各国记录，`work/fetch-climate-data.mjs` → `data/climate/sdg-indicators-v1.json`；国家数量见快照 manifest） | 契约 `sources[]` 下发（随快照 manifest） | 2026-10-05 |
+| GDACS 全球灾害事件 | https://www.gdacs.org/ | 欧盟 JRC / 联合国开放数据（GDACS 由 JRC 与联合国 WFP 共同运营；契约文案与屏显归因为"欧盟 JRC / 联合国开放数据"，要求署名 "European Union, GDACS"） | 是 | 否（高频可注册 key，本项目未用） | 灾害事件聚合工具（EQ/TC/FL/WF/DR/VO 六类并发合并，`/api/climate/disasters`；alertlevel 直接采信官方） | 契约 `sources[]` 下发（European Union, GDACS） | 2026-12-01 |
+| World Bank Open Data API | https://api.worldbank.org/v2/ | CC BY 4.0 | 是 | 否 | SDG 指标快照主源（构建期下载 8 指标、中文国名与各国记录，`work/fetch-climate-data.mjs` → `data/climate/sdg-indicators-v1.json`；国家数量见快照 manifest） | 构建期取数域为 `api.worldbank.org`，但响应契约 `sources[].url` 屏显为 `https://datacatalog.worldbank.org/`（Data Catalog 入口） | 2026-12-01 |
 | UN Stats SDG API | https://unstats.un.org/sdgapi/ | 联合国开放数据 | 是 | 否 | SDG 指标快照补充源（构建期 best effort：13.1.1/11.5.1 灾害死亡失踪与受灾人数两系列；失败优雅跳过并记录 manifest.notes） | 契约 `sources[]` 下发（随快照 manifest） | 2026-10-05 |
 
 ## 八、多智能体 LLM 服务（/api/llm/*）
 
-> 多智能体内核（Planner/Executor/Verifier）的大模型调用代理。前端不持有长期密钥：服务端 env（`LLM_API_KEY`）或用户在"智能体 → 接入设置"自带（沿第五节 OpenAI 先例经 `x-ge-key` 换 30min HMAC 短期令牌）。provider/模型双白名单、限流与钳制见 `supabase/functions/llm/core.mjs` 头注；默认 DeepSeek。LLM 输出仅做规划/核验文本，**数据事实一律来自第七节气候工具箱契约响应**，核验器被提示词禁止编造；无 LLM 时使用本地规则规划器，数据由真实在线响应或冻结样例提供并以 `data_mode` 标注。
+> 多智能体内核（Planner/Executor/Verifier）的大模型调用代理。前端不持有长期密钥：服务端 env（`LLM_API_KEY`）或用户在"智能体 → 接入设置"自带（沿第五节 OpenAI 先例经 `x-ge-key` 换 30min HMAC 短期令牌）。provider/模型双白名单、限流与钳制见 `supabase/functions/llm/core.mjs` 头注；默认 DeepSeek。LLM 输出仅做规划/核验文本，**数据事实一律来自第七节气候工具箱契约响应**，核验器被提示词禁止编造；无 LLM 时使用本地规则规划器，数据由真实在线响应或冻结样例提供并以 `data_mode` 标注。`LLM_BASE_URL` 允许在使用服务端环境密钥时改接任意通过公网校验（拒绝环回/私有/保留地址）的 OpenAI 兼容网关，此时上游域名不再限于下表五家；用户自带密钥场景禁止自定义 base。
 
 | 服务 | 官方 URL | 许可证 / 条款 | 免密钥 | 需注册 | 用途 | 归因文案 | 核实日期 |
 |---|---|---|---|---|---|---|---|

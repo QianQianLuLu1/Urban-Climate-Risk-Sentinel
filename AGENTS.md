@@ -22,7 +22,7 @@
 2. `WebGPURenderer` 使用 WebGL2 上下文并以 `forceWebGL: true` 降级；
 3. `WebGLRenderer` 最终兜底；全部失败时显示明确错误。
 
-大气光晕与晨昏线材质优先使用 TSL 节点材质；仅有经典 WebGL 构建时使用 GLSL 兜底。不得把主版本概括为“只支持 WebGL”或把 WebGL2 降级写成直接创建 `WebGLRenderer`。主要证据为 `index.html` 的 `mountRenderer()`、`buildAtmosphere()`、`createSurfaceMaterial()`。
+大气光晕与晨昏线材质优先使用 TSL 节点材质；仅有经典 WebGL 构建时使用 GLSL 兜底。不得把主版本概括为“只支持 WebGL”或把 WebGL2 降级写成直接创建 `WebGLRenderer`。主要证据为 `index.html` 的 `mountRenderer()`、`buildAtmosphere()`、`createSurfaceMaterial()`。注意第 2 条与第 3 条链路对外暴露相同的 `webgl` 渲染器标识，只有原生 WebGPU 成功才可判定为 WebGPU 生效。
 
 `offline-preview/城市气候风险哨兵-离线预览.html` 是构建产物，不手工编辑：
 
@@ -47,12 +47,17 @@
 | 界面动效 | `earth.anims` | `earth.anims` | `on` / `off` |
 | 玻璃质感 | `earth.glass` | `earth.glass` | `on` / `off` |
 | 浅色模式 | `earth.light` | `earth.light` | `on` / `off` |
+| 上帝视角会话与偏好 | `ge_style`、`ge_starlink`、`ge_radar_alpha`、`ge_imagery_date`、`ge_route_kind`、`ge_cockpit`、`ge_detect`、`ge_tour` | 同名加前缀 | 视觉风格、星链选装、雷达透明度、影像日期、路线方式、座舱跟随、检测视图、巡检进度 |
+| 智能体偏好与档案 | `ma_provider`、`ma_tts`、`ma_profiles` | `earth.ma_provider`、`earth.ma_tts`、`earth.ma_profiles` | provider 选择、播报开关、研判档案数组 |
+
+档案持久化只有 `earth.ma_profiles` 一个键，不存在 `ma_archives`。
 
 非法持久化值回退默认；系统偏好触发的自动切换不写入 store。GE 的两条密钥逻辑键为 `ge_key_firms`、`ge_key_openai`，实际键是 `earth.ge_key_firms`、`earth.ge_key_openai`；MA 用户密钥实际键为 `earth.ma_key`。不得把这些键写成无前缀的 `ge_key_*`。
 
 ### GE 与 MA
 
 - GE 由 `GE_LAYER_DEFS` 注册当前 14 层，`GE_LOADERS` 分发加载；Cesium 与 Three.js 舞台互斥。GE 需要 WebGL2，预览版不提供 GE。
+- GE 另提供六种视觉风格、航线巡检、座舱跟随与检测视图，图层与视角状态可生成 `#ge_share=` 分享链接复原（分享链接 v1 按图层 id 编码，见 `LICENSE-NOTES.md` 第四节）。语音问答由 `GE_VOICE_TOOLS` 注册 21 个工具，并带数量自测断言。
 - GE 图层状态按数组下标持久化于 `ge_layers_v2`；新增图层只能追加表尾，不得重排或删除既有项。
 - MA 工具注册表 `MA_TOOLS` 当前有 14 个工具：九个气候工具、`globe_fly_to`、`globe_mark_risk`、`globe_reset_view`、`profile_save`、`profile_query`。
 - 默认研判由 `MA_DEFAULT_STEPS` 单一决定，依次为温度、空气、洪涝、气旋、地震、野火、灾害事件、SDG 八步；主版本与预览版同源。
@@ -200,11 +205,11 @@ node --test work/check-pack.mjs
 - `check-html` 还检查内联与指定脚本语法及本地 markup 不变量，不等同于在线 W3C 校验或浏览器验收。
 - `check:climate`、`check:llm` 默认只跑确定性单测；对应脚本不带 `--no-integration` 时才包含集成检查。
 - `check:offline` 需要已存在的样例和预览产物；预览段缺产物时会跳过。
-- 打包前必须审查 `--dry-run` 清单；打包器不会自动排除所有本地工具状态、日志、PDF/PPTX 或 GUI 审计目录。
+- 打包前必须审查 `--dry-run` 清单；打包器会跳过环境文件、`.git/`、`node_modules/` 与本地 Agent 状态目录，但不会自动排除日志、PDF/PPTX 或带日期的 GUI 审计截图目录。
 - 只报告本次实际执行且成功的结果，不预填测试通过数、预览字节数或打包文件数。
 
-## 当前无 Git 事实
+## 仓库与恢复
 
-当前目录没有 Git 仓库，也没有 `.gitignore`；不存在可核实的 tracked 状态、Git 历史或 Git 恢复路径。不得声称文件已被 Git 跟踪、忽略或可通过 `git checkout`、`git archive`、`clone` 恢复。
+当前目录是 Git 仓库：分支 `master`，远端 `origin` 指向 GitHub 上的 `Urban-Climate-Risk-Sentinel`，`.gitignore` 已受跟踪，忽略本地 Agent 状态目录、`.env` / `.env.*`（保留 `.env.example`）、`*.log`、审计截图目录与 `node_modules/`。`git status`、`git log`、`git diff`、`git checkout`、`git archive` 均可用于复核与恢复；tracked 范围以 `git ls-files` 为准，忽略结果以 `git check-ignore -v <路径>` 为准，不在本文固定提交数或文件数。
 
-仅在以后恢复并核实 Git 仓库后，Git 状态、历史和恢复命令才适用。当前需要恢复文件时，只能使用授权备份。Supabase 本地配置与 GUI 运行依赖目录当前也不存在，不得把依赖这些目录的旧流程写成可用步骤。
+删除或改写文件前先 `git status` 确认没有他人未提交改动，不使用 `git reset --hard`、`git clean -fd` 等破坏性命令清除未知状态；历史重写与 force push 属不可逆操作，须先取得确认。仍未建立仓库属性文件与 Agent 忽略配置；Supabase 本地配置与 GUI 运行依赖目录当前也不存在，不得把依赖这些配置的旧流程写成可用步骤。

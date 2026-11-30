@@ -79,7 +79,7 @@ http://localhost:8787/offline-preview/城市气候风险哨兵-离线预览.html
 | 视觉效果 | 大气光晕、黄昏线、显示太阳、玻璃质感 |
 | 交互与外观 | 上帝视角、界面动效、浅色模式 |
 
-设置和语言选择保存在当前站点的物理 `localStorage` 中，使用 `earth.*` 前缀，例如 `earth.res`、`earth.fps`、`earth.light`、`earth.lang`。清除浏览器中本站点的存储数据后刷新，可重置设置与本地研判档案；这不会删除服务器上的冻结样例或 SDG 快照。
+设置和语言选择保存在当前站点的物理 `localStorage` 中，使用 `earth.*` 前缀，例如 `earth.res`、`earth.fps`、`earth.light`、`earth.lang`；上帝视角与智能体的会话与偏好同样写入带 `earth.` 前缀的键（如 `earth.ge_style`、`earth.ge_tour`、`earth.ma_provider`、`earth.ma_profiles`），完整清单见 [AGENTS.md](AGENTS.md)。清除浏览器中本站点的存储数据后刷新，可重置设置与本地研判档案；这不会删除服务器上的冻结样例或 SDG 快照。
 
 ## 常见故障
 

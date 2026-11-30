@@ -26,7 +26,7 @@ function fixture(t) {
 test('CRC32 标准向量与排除规则', () => {
   assert.equal(crc32(Buffer.from('123456789')), 0xcbf43926);
   assert.equal(crc32(Buffer.alloc(0)), 0);
-  for (const path of ['.git/config', 'a/node_modules/pkg/file', '.env', 'a/.env.local', 'a/.env.example.local', 'work/gui/test', 'work/gui-artifacts/image.png', 'work/qa-screenshots/a', 'gui-test-screenshots/a', 'a/旧包.ZIP', '.DS_Store', 'Thumbs.db', 'w3c-result.json', 'Claude后端接入说明.md', '交给GPT的任务.md']) assert.equal(excluded(path), true, path);
+  for (const path of ['.git/config', 'a/node_modules/pkg/file', '.env', 'a/.env.local', 'a/.env.example.local', 'work/gui/test', 'work/gui-artifacts/image.png', 'work/qa-screenshots/a', 'gui-test-screenshots/a', '.mimosa/hook-state/sess.json', '.qoder/commands/x.md', '.zcode/plans/y.md', 'a/旧包.ZIP', '.DS_Store', 'Thumbs.db', 'w3c-result.json']) assert.equal(excluded(path), true, path);
   for (const path of ['.env.example', 'a/.env.example', 'work/gui-check.mjs', 'README.md', 'vendor/vendor-lock.json']) assert.equal(excluded(path), false, path);
 });
 

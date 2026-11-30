@@ -9,9 +9,9 @@
 - **三维地球与日地视角**：展示 193 个首都的名称与经纬度，并为北京、东京、新加坡、巴黎、伦敦、纽约、里约、悉尼提供城市展签、天气和汇率。支持地球自转、缩放、城市定位、太阳与公转轨道演示。
 - **气候风险工具箱**：提供极端温度、空气质量、洪涝、气旋、地震、野火、灾害事件七类风险工具，以及 SDG 国家背景和源健康状态接口。响应统一携带证据、来源、时间、数据模式和免责声明。
 - **多智能体研判**：按“规划 → 工具调用 → 证据校验 → 风险简报”执行，默认覆盖七类灾种与 SDG 背景。综合等级只采用已评级且有明确等级的风险项；证据不足不等同于低风险，SDG 背景不参与城市评级。
-- **上帝视角**：在主版本中以 Cesium 影像地球叠加卫星、灾害、气象、交通等图层。该功能需要 WebGL2，部分图层由浏览器直接访问上游。
+- **上帝视角**：在主版本中以 Cesium 影像地球叠加卫星、灾害、气象、交通等图层，并提供视觉风格切换、航线巡检与座舱跟随等视角能力。该功能需要 WebGL2，部分图层由浏览器直接访问上游。
 - **多语言与可访问性**：支持阿拉伯文、中文、英文、法文、俄文、西班牙文；阿拉伯文自动启用 RTL。支持键盘操作、状态播报、减少动效偏好和风险的颜色／形状／文字三重编码。
-- **结果留存与导出**：研判档案、信标风险标记和简报保存在本机浏览器，可复制、下载或打印简报。
+- **结果留存与导出**：研判档案、信标风险标记和简报保存在本机浏览器，可复制、下载或打印简报；上帝视角的图层与视角状态可生成 `#ge_share=` 分享链接复原。
 
 ## 主版本与单 HTML 预览版
 
@@ -73,7 +73,7 @@ http://localhost:8787/offline-preview/城市气候风险哨兵-离线预览.html
 
 大气光晕与晨昏线在 TSL 可用时使用节点材质，否则使用 GLSL 材质。WebGPU 是否可用取决于浏览器、操作系统、显卡和驱动，不能只凭浏览器版本判断。
 
-建议使用 Chrome / Edge ≥ 111、Firefox ≥ 115 或 Safari ≥ 17。上帝视角另需 WebGL2；实验性语音问答另需 WebRTC 与麦克风权限。桌面宽度 ≥ 1024px 时采用全屏星空舞台与右侧悬浮面板，窄屏使用上下布局。
+建议使用 Chrome / Edge ≥ 111、Firefox ≥ 115 或 Safari ≥ 17。上帝视角另需 WebGL2；实验性语音问答另需 WebRTC 与麦克风权限，当前注册 21 个语音工具。桌面宽度 ≥ 1024px 时采用全屏星空舞台与右侧悬浮面板，窄屏使用上下布局。
 
 ## 设置与本地存储
 
@@ -91,7 +91,7 @@ http://localhost:8787/offline-preview/城市气候风险哨兵-离线预览.html
 | 玻璃质感 | 开 / 关；不支持 `backdrop-filter` 时锁定 |
 | 浅色模式 | 开 / 关 |
 
-设置存储使用物理 `localStorage` 的 `earth.*` 前缀，例如 `earth.res`、`earth.fps`、`earth.atmo`、`earth.term`、`earth.sun`、`earth.godseye`、`earth.anims`、`earth.glass`、`earth.light`；语言选择使用 `earth.lang`。隐私模式或存储配额异常时静默跳过持久化。清除站点数据可重置设置与研判档案。
+设置存储使用物理 `localStorage` 的 `earth.*` 前缀，例如 `earth.res`、`earth.fps`、`earth.atmo`、`earth.term`、`earth.sun`、`earth.godseye`、`earth.anims`、`earth.glass`、`earth.light`；语言选择使用 `earth.lang`。上帝视角与智能体另有会话与偏好键，同样带 `earth.` 前缀：`earth.ge_style`、`earth.ge_starlink`、`earth.ge_radar_alpha`、`earth.ge_imagery_date`、`earth.ge_route_kind`、`earth.ge_cockpit`、`earth.ge_detect`、`earth.ge_tour`、`earth.ma_provider`、`earth.ma_tts`，以及承载研判档案的 `earth.ma_profiles`。隐私模式或存储配额异常时静默跳过持久化。清除站点数据可重置设置、分享用图层状态与研判档案。
 
 ## 目录结构
 
@@ -102,6 +102,7 @@ http://localhost:8787/offline-preview/城市气候风险哨兵-离线预览.html
 ├── start.bat / start.sh               跨平台启动脚本
 ├── package.json                       当前 scripts 与 Node 版本要求
 ├── .env.example                       环境变量空值示例
+├── .gitignore                         本地状态、环境与日志忽略规则
 ├── offline-preview/                   单 HTML 预览版生成目录
 ├── vendor/                            本地第三方运行时与供应链基线
 ├── src/locales/                       六语 JSON 与 resources.generated.js
@@ -120,7 +121,7 @@ http://localhost:8787/offline-preview/城市气候风险哨兵-离线预览.html
 └── MAP-COMPLIANCE-NOTES.md            底图地理数据说明
 ```
 
-当前目录不是 Git 仓库，没有 `.git`、`.gitignore`、Supabase 本地配置或 `work/gui/`。不能假定 Git 忽略规则、历史恢复或自动化仓库卫生已经生效。
+当前目录是 Git 仓库：分支 `master`，远端 `origin` 指向 GitHub 上的 `Urban-Climate-Risk-Sentinel`，`.gitignore` 已受跟踪并忽略 `.env`、`*.log`、`work/ui-audit-*/`、本地 Agent 状态目录与 `node_modules/`。提交历史、tracked 范围与可恢复性一律以 `git log`、`git ls-files`、`git check-ignore` 的实际输出为准，不在本文固定。仍未建立 `.gitattributes`，当前也没有 Supabase 本地配置（`supabase/config.toml`）与 `work/gui/`。忽略规则不等于密钥保护已经完成，提交前仍需核对 `git status` 与 `git diff --staged`。
 
 ## 验证与构建
 
@@ -152,7 +153,7 @@ node --test work/check-pack.mjs
 
 `npm run validate` 等价于 `node work/check-locales.mjs && node work/check-html.mjs`。其中 `check-html` 会检查内联脚本语法、markup 不变量，以及 `AGENTS.md` 和检查器发现的本机命令文档中的路径；它**不遍历全部 Markdown**，其他文档的链接与路径仍需单独核对。
 
-测试数量、文件数、产物大小等易漂移信息一律以相关命令的实际输出为准。浏览器调试入口包括 `?ge_debug`、`?ma_debug` 和 `window.__earthI18n.selfTest()`；静态检查不代表浏览器功能验收。
+测试数量、文件数、产物大小等易漂移信息一律以相关命令的实际输出为准。浏览器调试入口包括 `?ge_debug`（暴露 `window.__GE` 与自检面 `window.__GE_TEST`）、`?ma_debug`（暴露 `window.__MA`，含 `selfTest()`）和 `window.__earthI18n.selfTest()`；静态检查不代表浏览器功能验收。
 
 ## 可选分发 ZIP
 
@@ -162,7 +163,7 @@ node --test work/check-pack.mjs
 node work/pack.mjs --dry-run
 ```
 
-文件清单、原始体积和压缩后大小以该命令输出为准。打包器会检查必需文件、疑似密钥、体积上限与 ZIP CRC，但这些检查不能替代人工复核。正式 `npm run pack` 会写出压缩包，执行前必须人工审查完整清单，确认本地工具状态、日志、审计产物和私密文件均已妥善处理；未完成复核前只运行 `--dry-run`。
+文件清单、原始体积和压缩后大小以该命令输出为准。打包器会检查必需文件、疑似密钥、体积上限与 ZIP CRC，但这些检查不能替代人工复核。正式 `npm run pack` 会写出压缩包：`.git/`、`node_modules/`、环境文件（保留 `.env.example`）与本地 Agent 状态目录（`.mimosa/`、`.qoder/`、`.zcode/`）由排除规则自动跳过，但日志、PDF/PPTX 和 `work/ui-audit-*` 一类审计目录不在其中，执行前必须人工审查完整清单；未完成复核前只运行 `--dry-run`。
 
 ## 文档索引
 
