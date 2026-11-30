@@ -1,0 +1,26 @@
+# 容器镜像仅收录运行必需文件；密钥、工具链、文档与单文件预览版一律不进镜像
+.git
+.gitignore
+.gitattributes
+.zcode
+.zcodeignore
+.env
+.env.*
+.env.example
+.qoder/
+.mimosa/
+gui-test-screenshots/
+node_modules/
+work/
+offline-preview/
+AGENTS.md
+README.md
+QUICKSTART.md
+ENVIRONMENT.md
+SECURITY.md
+LICENSE-NOTES.md
+DATA_SOURCES.md
+*.log
+Dockerfile
+docker-compose.yaml
+.dockerignore

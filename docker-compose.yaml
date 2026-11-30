@@ -1,0 +1,12 @@
+# 本地容器化便捷入口（可选；非部署必需品）
+# 用法：docker compose up --build        →  http://localhost:8787
+# 离线演示：取消 environment 两行注释后重新 up（样例数据、零外联）
+services:
+  earth:
+    build: .
+    image: earth-showroom:local
+    ports:
+      - "8787:8787"
+    # environment:
+    #   GE_OFFLINE: "1"
+    restart: unless-stopped

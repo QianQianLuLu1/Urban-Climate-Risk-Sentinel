@@ -1,0 +1,27 @@
+{
+  "name": "earth-showroom",
+  "version": "0.0.1",
+  "private": true,
+  "description": "城市气候风险哨兵 · 世界城市地球展厅",
+  "type": "module",
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "start": "node serve.mjs",
+    "start:offline": "node serve.mjs --offline",
+    "locales:build": "node work/build-locales.mjs",
+    "locales:check": "node work/check-locales.mjs",
+    "check:i18n": "node --test work/i18n.test.mjs",
+    "check:vendor": "node work/fetch-vendor.mjs --check",
+    "validate": "node work/check-locales.mjs && node work/check-html.mjs",
+    "check:offline": "node work/check-offline.mjs",
+    "check:backend": "node --test work/check-backend.mjs",
+    "check:climate": "node work/check-climate.mjs --no-integration",
+    "check:llm": "node work/check-llm.mjs --no-integration",
+    "fetch:vendor": "node work/fetch-vendor.mjs",
+    "sample:data": "node work/build-sample-data.mjs",
+    "build:preview": "node work/check-locales.mjs && node work/build-standalone.mjs",
+    "pack": "node work/check-locales.mjs && node work/pack.mjs"
+  }
+}

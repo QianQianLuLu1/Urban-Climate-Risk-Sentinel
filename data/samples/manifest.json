@@ -1,0 +1,691 @@
+{
+  "version": 1,
+  "captured_at": "2026-10-07T13:55:41.644Z",
+  "cities": [
+    "beijing",
+    "tokyo",
+    "singapore",
+    "paris",
+    "london",
+    "newyork",
+    "rio",
+    "sydney"
+  ],
+  "routes": [
+    {
+      "host": "air-quality-api.open-meteo.com",
+      "path": "/v1/air-quality",
+      "pinned": [
+        "current=pm2_5,pm10,ozone,us_aqi"
+      ],
+      "lat": -22.9068,
+      "lon": -43.1729,
+      "file": "upstream/air-quality-api-open-meteo-com/air-quality-api-open-meteo-com__v1-air-quality--9OgRFq0DLUmbbfTl8qbgjPM----22.9068_-43.1729.json",
+      "kind": "json"
+    },
+    {
+      "host": "air-quality-api.open-meteo.com",
+      "path": "/v1/air-quality",
+      "pinned": [
+        "current=pm2_5,pm10,ozone,us_aqi"
+      ],
+      "lat": -33.8688,
+      "lon": 151.2093,
+      "file": "upstream/air-quality-api-open-meteo-com/air-quality-api-open-meteo-com__v1-air-quality--9OgRFq0DLUmbbfTl8qbgjPM----33.8688_151.2093.json",
+      "kind": "json"
+    },
+    {
+      "host": "air-quality-api.open-meteo.com",
+      "path": "/v1/air-quality",
+      "pinned": [
+        "current=pm2_5,pm10,ozone,us_aqi"
+      ],
+      "lat": 1.3521,
+      "lon": 103.8198,
+      "file": "upstream/air-quality-api-open-meteo-com/air-quality-api-open-meteo-com__v1-air-quality--9OgRFq0DLUmbbfTl8qbgjPM---1.3521_103.8198.json",
+      "kind": "json"
+    },
+    {
+      "host": "air-quality-api.open-meteo.com",
+      "path": "/v1/air-quality",
+      "pinned": [
+        "current=pm2_5,pm10,ozone,us_aqi"
+      ],
+      "lat": 35.6762,
+      "lon": 139.6503,
+      "file": "upstream/air-quality-api-open-meteo-com/air-quality-api-open-meteo-com__v1-air-quality--9OgRFq0DLUmbbfTl8qbgjPM---35.6762_139.6503.json",
+      "kind": "json"
+    },
+    {
+      "host": "air-quality-api.open-meteo.com",
+      "path": "/v1/air-quality",
+      "pinned": [
+        "current=pm2_5,pm10,ozone,us_aqi"
+      ],
+      "lat": 39.9042,
+      "lon": 116.4074,
+      "file": "upstream/air-quality-api-open-meteo-com/air-quality-api-open-meteo-com__v1-air-quality--9OgRFq0DLUmbbfTl8qbgjPM---39.9042_116.4074.json",
+      "kind": "json"
+    },
+    {
+      "host": "air-quality-api.open-meteo.com",
+      "path": "/v1/air-quality",
+      "pinned": [
+        "current=pm2_5,pm10,ozone,us_aqi"
+      ],
+      "lat": 40.7128,
+      "lon": -74.006,
+      "file": "upstream/air-quality-api-open-meteo-com/air-quality-api-open-meteo-com__v1-air-quality--9OgRFq0DLUmbbfTl8qbgjPM---40.7128_-74.006.json",
+      "kind": "json"
+    },
+    {
+      "host": "air-quality-api.open-meteo.com",
+      "path": "/v1/air-quality",
+      "pinned": [
+        "current=pm2_5,pm10,ozone,us_aqi"
+      ],
+      "lat": 48.8566,
+      "lon": 2.3522,
+      "file": "upstream/air-quality-api-open-meteo-com/air-quality-api-open-meteo-com__v1-air-quality--9OgRFq0DLUmbbfTl8qbgjPM---48.8566_2.3522.json",
+      "kind": "json"
+    },
+    {
+      "host": "air-quality-api.open-meteo.com",
+      "path": "/v1/air-quality",
+      "pinned": [
+        "current=pm2_5,pm10,ozone,us_aqi"
+      ],
+      "lat": 51.5074,
+      "lon": -0.1278,
+      "file": "upstream/air-quality-api-open-meteo-com/air-quality-api-open-meteo-com__v1-air-quality--9OgRFq0DLUmbbfTl8qbgjPM---51.5074_-0.1278.json",
+      "kind": "json"
+    },
+    {
+      "host": "api.frankfurter.dev",
+      "path": "/v1/latest",
+      "pinned": [
+        "base=CNY"
+      ],
+      "lat": null,
+      "lon": null,
+      "file": "upstream/api-frankfurter-dev/api-frankfurter-dev__v1-latest--LJ-toyUXHgmbpI2uIuWHO3DW--global.json",
+      "kind": "json"
+    },
+    {
+      "host": "api.open-meteo.com",
+      "path": "/v1/forecast",
+      "pinned": [
+        "current=temperature_2m,weather_code"
+      ],
+      "lat": -22.9068,
+      "lon": -43.1729,
+      "file": "upstream/api-open-meteo-com/api-open-meteo-com__v1-forecast--_gAZ8DIy9Lh_7lXHEZPjRyne---22.9068_-43.1729.json",
+      "kind": "json"
+    },
+    {
+      "host": "api.open-meteo.com",
+      "path": "/v1/forecast",
+      "pinned": [
+        "current=temperature_2m,weather_code"
+      ],
+      "lat": -33.8688,
+      "lon": 151.2093,
+      "file": "upstream/api-open-meteo-com/api-open-meteo-com__v1-forecast--_gAZ8DIy9Lh_7lXHEZPjRyne---33.8688_151.2093.json",
+      "kind": "json"
+    },
+    {
+      "host": "api.open-meteo.com",
+      "path": "/v1/forecast",
+      "pinned": [
+        "current=temperature_2m,weather_code"
+      ],
+      "lat": 1.3521,
+      "lon": 103.8198,
+      "file": "upstream/api-open-meteo-com/api-open-meteo-com__v1-forecast--_gAZ8DIy9Lh_7lXHEZPjRyne--1.3521_103.8198.json",
+      "kind": "json"
+    },
+    {
+      "host": "api.open-meteo.com",
+      "path": "/v1/forecast",
+      "pinned": [
+        "current=temperature_2m,weather_code"
+      ],
+      "lat": 35.6762,
+      "lon": 139.6503,
+      "file": "upstream/api-open-meteo-com/api-open-meteo-com__v1-forecast--_gAZ8DIy9Lh_7lXHEZPjRyne--35.6762_139.6503.json",
+      "kind": "json"
+    },
+    {
+      "host": "api.open-meteo.com",
+      "path": "/v1/forecast",
+      "pinned": [
+        "current=temperature_2m,weather_code"
+      ],
+      "lat": 39.9042,
+      "lon": 116.4074,
+      "file": "upstream/api-open-meteo-com/api-open-meteo-com__v1-forecast--_gAZ8DIy9Lh_7lXHEZPjRyne--39.9042_116.4074.json",
+      "kind": "json"
+    },
+    {
+      "host": "api.open-meteo.com",
+      "path": "/v1/forecast",
+      "pinned": [
+        "current=temperature_2m,weather_code"
+      ],
+      "lat": 40.7128,
+      "lon": -74.006,
+      "file": "upstream/api-open-meteo-com/api-open-meteo-com__v1-forecast--_gAZ8DIy9Lh_7lXHEZPjRyne--40.7128_-74.006.json",
+      "kind": "json"
+    },
+    {
+      "host": "api.open-meteo.com",
+      "path": "/v1/forecast",
+      "pinned": [
+        "current=temperature_2m,weather_code"
+      ],
+      "lat": 48.8566,
+      "lon": 2.3522,
+      "file": "upstream/api-open-meteo-com/api-open-meteo-com__v1-forecast--_gAZ8DIy9Lh_7lXHEZPjRyne--48.8566_2.3522.json",
+      "kind": "json"
+    },
+    {
+      "host": "api.open-meteo.com",
+      "path": "/v1/forecast",
+      "pinned": [
+        "current=temperature_2m,weather_code"
+      ],
+      "lat": 51.5074,
+      "lon": -0.1278,
+      "file": "upstream/api-open-meteo-com/api-open-meteo-com__v1-forecast--_gAZ8DIy9Lh_7lXHEZPjRyne--51.5074_-0.1278.json",
+      "kind": "json"
+    },
+    {
+      "host": "api.open-meteo.com",
+      "path": "/v1/forecast",
+      "pinned": [
+        "current=temperature_2m,apparent_temperature,weather_code",
+        "daily=temperature_2m_max,temperature_2m_min",
+        "forecast_days=1"
+      ],
+      "lat": -22.9068,
+      "lon": -43.1729,
+      "file": "upstream/api-open-meteo-com/api-open-meteo-com__v1-forecast--box3buVgCfz87eiU8UUSBMqu---22.9068_-43.1729.json",
+      "kind": "json"
+    },
+    {
+      "host": "api.open-meteo.com",
+      "path": "/v1/forecast",
+      "pinned": [
+        "current=temperature_2m,apparent_temperature,weather_code",
+        "daily=temperature_2m_max,temperature_2m_min",
+        "forecast_days=1"
+      ],
+      "lat": -33.8688,
+      "lon": 151.2093,
+      "file": "upstream/api-open-meteo-com/api-open-meteo-com__v1-forecast--box3buVgCfz87eiU8UUSBMqu---33.8688_151.2093.json",
+      "kind": "json"
+    },
+    {
+      "host": "api.open-meteo.com",
+      "path": "/v1/forecast",
+      "pinned": [
+        "current=temperature_2m,apparent_temperature,weather_code",
+        "daily=temperature_2m_max,temperature_2m_min",
+        "forecast_days=1"
+      ],
+      "lat": 1.3521,
+      "lon": 103.8198,
+      "file": "upstream/api-open-meteo-com/api-open-meteo-com__v1-forecast--box3buVgCfz87eiU8UUSBMqu--1.3521_103.8198.json",
+      "kind": "json"
+    },
+    {
+      "host": "api.open-meteo.com",
+      "path": "/v1/forecast",
+      "pinned": [
+        "current=temperature_2m,apparent_temperature,weather_code",
+        "daily=temperature_2m_max,temperature_2m_min",
+        "forecast_days=1"
+      ],
+      "lat": 35.6762,
+      "lon": 139.6503,
+      "file": "upstream/api-open-meteo-com/api-open-meteo-com__v1-forecast--box3buVgCfz87eiU8UUSBMqu--35.6762_139.6503.json",
+      "kind": "json"
+    },
+    {
+      "host": "api.open-meteo.com",
+      "path": "/v1/forecast",
+      "pinned": [
+        "current=temperature_2m,apparent_temperature,weather_code",
+        "daily=temperature_2m_max,temperature_2m_min",
+        "forecast_days=1"
+      ],
+      "lat": 39.9042,
+      "lon": 116.4074,
+      "file": "upstream/api-open-meteo-com/api-open-meteo-com__v1-forecast--box3buVgCfz87eiU8UUSBMqu--39.9042_116.4074.json",
+      "kind": "json"
+    },
+    {
+      "host": "api.open-meteo.com",
+      "path": "/v1/forecast",
+      "pinned": [
+        "current=temperature_2m,apparent_temperature,weather_code",
+        "daily=temperature_2m_max,temperature_2m_min",
+        "forecast_days=1"
+      ],
+      "lat": 40.7128,
+      "lon": -74.006,
+      "file": "upstream/api-open-meteo-com/api-open-meteo-com__v1-forecast--box3buVgCfz87eiU8UUSBMqu--40.7128_-74.006.json",
+      "kind": "json"
+    },
+    {
+      "host": "api.open-meteo.com",
+      "path": "/v1/forecast",
+      "pinned": [
+        "current=temperature_2m,apparent_temperature,weather_code",
+        "daily=temperature_2m_max,temperature_2m_min",
+        "forecast_days=1"
+      ],
+      "lat": 48.8566,
+      "lon": 2.3522,
+      "file": "upstream/api-open-meteo-com/api-open-meteo-com__v1-forecast--box3buVgCfz87eiU8UUSBMqu--48.8566_2.3522.json",
+      "kind": "json"
+    },
+    {
+      "host": "api.open-meteo.com",
+      "path": "/v1/forecast",
+      "pinned": [
+        "current=temperature_2m,apparent_temperature,weather_code",
+        "daily=temperature_2m_max,temperature_2m_min",
+        "forecast_days=1"
+      ],
+      "lat": 51.5074,
+      "lon": -0.1278,
+      "file": "upstream/api-open-meteo-com/api-open-meteo-com__v1-forecast--box3buVgCfz87eiU8UUSBMqu--51.5074_-0.1278.json",
+      "kind": "json"
+    },
+    {
+      "host": "celestrak.org",
+      "path": "/NORAD/elements/gp.php",
+      "pinned": [
+        "format=tle",
+        "group=glo-ops"
+      ],
+      "lat": null,
+      "lon": null,
+      "file": "upstream/celestrak-org/celestrak-org__NORAD-elements-gp-php--7RS6G7RfJqETpUzUV-YTM6tP--global.txt",
+      "kind": "text"
+    },
+    {
+      "host": "celestrak.org",
+      "path": "/NORAD/elements/gp.php",
+      "pinned": [
+        "format=tle",
+        "group=geo"
+      ],
+      "lat": null,
+      "lon": null,
+      "file": "upstream/celestrak-org/celestrak-org__NORAD-elements-gp-php--PmQ0OvHFJnGCcTEVj8lzR0WL--global.txt",
+      "kind": "text"
+    },
+    {
+      "host": "celestrak.org",
+      "path": "/NORAD/elements/gp.php",
+      "pinned": [
+        "format=tle",
+        "group=galileo"
+      ],
+      "lat": null,
+      "lon": null,
+      "file": "upstream/celestrak-org/celestrak-org__NORAD-elements-gp-php--i37A0yORlWkZG0y2PwMAT8dT--global.txt",
+      "kind": "text"
+    },
+    {
+      "host": "celestrak.org",
+      "path": "/NORAD/elements/gp.php",
+      "pinned": [
+        "format=tle",
+        "group=gps-ops"
+      ],
+      "lat": null,
+      "lon": null,
+      "file": "upstream/celestrak-org/celestrak-org__NORAD-elements-gp-php--vP6FfpbrCE_9NwxPpp4kPrH8--global.txt",
+      "kind": "text"
+    },
+    {
+      "host": "celestrak.org",
+      "path": "/NORAD/elements/gp.php",
+      "pinned": [
+        "format=tle",
+        "group=stations"
+      ],
+      "lat": null,
+      "lon": null,
+      "file": "upstream/celestrak-org/celestrak-org__NORAD-elements-gp-php--z2TdCylL5tTNdzFKJMOKT3Iu--global.txt",
+      "kind": "text"
+    },
+    {
+      "host": "celestrak.org",
+      "path": "/NORAD/elements/gp.php",
+      "pinned": [
+        "format=tle",
+        "group=visual"
+      ],
+      "lat": null,
+      "lon": null,
+      "file": "upstream/celestrak-org/celestrak-org__NORAD-elements-gp-php--z8kP3LQQ3R1uSwbMHiy2qy7K--global.txt",
+      "kind": "text"
+    },
+    {
+      "host": "earthquake.usgs.gov",
+      "path": "/fdsnws/event/1/query",
+      "pinned": [
+        "format=geojson",
+        "minmagnitude=2.5",
+        "orderby=magnitude"
+      ],
+      "lat": -22.9068,
+      "lon": -43.1729,
+      "file": "upstream/earthquake-usgs-gov/earthquake-usgs-gov__fdsnws-event-1-query--RcvEX1fdCzaorIajRY4vIkVU---22.9068_-43.1729.json",
+      "kind": "json"
+    },
+    {
+      "host": "earthquake.usgs.gov",
+      "path": "/fdsnws/event/1/query",
+      "pinned": [
+        "format=geojson",
+        "minmagnitude=2.5",
+        "orderby=magnitude"
+      ],
+      "lat": -33.8688,
+      "lon": 151.2093,
+      "file": "upstream/earthquake-usgs-gov/earthquake-usgs-gov__fdsnws-event-1-query--RcvEX1fdCzaorIajRY4vIkVU---33.8688_151.2093.json",
+      "kind": "json"
+    },
+    {
+      "host": "earthquake.usgs.gov",
+      "path": "/fdsnws/event/1/query",
+      "pinned": [
+        "format=geojson",
+        "minmagnitude=2.5",
+        "orderby=magnitude"
+      ],
+      "lat": 1.3521,
+      "lon": 103.8198,
+      "file": "upstream/earthquake-usgs-gov/earthquake-usgs-gov__fdsnws-event-1-query--RcvEX1fdCzaorIajRY4vIkVU--1.3521_103.8198.json",
+      "kind": "json"
+    },
+    {
+      "host": "earthquake.usgs.gov",
+      "path": "/fdsnws/event/1/query",
+      "pinned": [
+        "format=geojson",
+        "minmagnitude=2.5",
+        "orderby=magnitude"
+      ],
+      "lat": 35.6762,
+      "lon": 139.6503,
+      "file": "upstream/earthquake-usgs-gov/earthquake-usgs-gov__fdsnws-event-1-query--RcvEX1fdCzaorIajRY4vIkVU--35.6762_139.6503.json",
+      "kind": "json"
+    },
+    {
+      "host": "earthquake.usgs.gov",
+      "path": "/fdsnws/event/1/query",
+      "pinned": [
+        "format=geojson",
+        "minmagnitude=2.5",
+        "orderby=magnitude"
+      ],
+      "lat": 39.9042,
+      "lon": 116.4074,
+      "file": "upstream/earthquake-usgs-gov/earthquake-usgs-gov__fdsnws-event-1-query--RcvEX1fdCzaorIajRY4vIkVU--39.9042_116.4074.json",
+      "kind": "json"
+    },
+    {
+      "host": "earthquake.usgs.gov",
+      "path": "/fdsnws/event/1/query",
+      "pinned": [
+        "format=geojson",
+        "minmagnitude=2.5",
+        "orderby=magnitude"
+      ],
+      "lat": 40.7128,
+      "lon": -74.006,
+      "file": "upstream/earthquake-usgs-gov/earthquake-usgs-gov__fdsnws-event-1-query--RcvEX1fdCzaorIajRY4vIkVU--40.7128_-74.006.json",
+      "kind": "json"
+    },
+    {
+      "host": "earthquake.usgs.gov",
+      "path": "/fdsnws/event/1/query",
+      "pinned": [
+        "format=geojson",
+        "minmagnitude=2.5",
+        "orderby=magnitude"
+      ],
+      "lat": 48.8566,
+      "lon": 2.3522,
+      "file": "upstream/earthquake-usgs-gov/earthquake-usgs-gov__fdsnws-event-1-query--RcvEX1fdCzaorIajRY4vIkVU--48.8566_2.3522.json",
+      "kind": "json"
+    },
+    {
+      "host": "earthquake.usgs.gov",
+      "path": "/fdsnws/event/1/query",
+      "pinned": [
+        "format=geojson",
+        "minmagnitude=2.5",
+        "orderby=magnitude"
+      ],
+      "lat": 51.5074,
+      "lon": -0.1278,
+      "file": "upstream/earthquake-usgs-gov/earthquake-usgs-gov__fdsnws-event-1-query--RcvEX1fdCzaorIajRY4vIkVU--51.5074_-0.1278.json",
+      "kind": "json"
+    },
+    {
+      "host": "flood-api.open-meteo.com",
+      "path": "/v1/flood",
+      "pinned": [
+        "daily=river_discharge,river_discharge_median",
+        "forecast_days=5"
+      ],
+      "lat": -22.9068,
+      "lon": -43.1729,
+      "file": "upstream/flood-api-open-meteo-com/flood-api-open-meteo-com__v1-flood--JH5qJI22gL-YZIirzDBIYr5Q---22.9068_-43.1729.json",
+      "kind": "json"
+    },
+    {
+      "host": "flood-api.open-meteo.com",
+      "path": "/v1/flood",
+      "pinned": [
+        "daily=river_discharge,river_discharge_median",
+        "forecast_days=5"
+      ],
+      "lat": -33.8688,
+      "lon": 151.2093,
+      "file": "upstream/flood-api-open-meteo-com/flood-api-open-meteo-com__v1-flood--JH5qJI22gL-YZIirzDBIYr5Q---33.8688_151.2093.json",
+      "kind": "json"
+    },
+    {
+      "host": "flood-api.open-meteo.com",
+      "path": "/v1/flood",
+      "pinned": [
+        "daily=river_discharge,river_discharge_median",
+        "forecast_days=5"
+      ],
+      "lat": 1.3521,
+      "lon": 103.8198,
+      "file": "upstream/flood-api-open-meteo-com/flood-api-open-meteo-com__v1-flood--JH5qJI22gL-YZIirzDBIYr5Q--1.3521_103.8198.json",
+      "kind": "json"
+    },
+    {
+      "host": "flood-api.open-meteo.com",
+      "path": "/v1/flood",
+      "pinned": [
+        "daily=river_discharge,river_discharge_median",
+        "forecast_days=5"
+      ],
+      "lat": 35.6762,
+      "lon": 139.6503,
+      "file": "upstream/flood-api-open-meteo-com/flood-api-open-meteo-com__v1-flood--JH5qJI22gL-YZIirzDBIYr5Q--35.6762_139.6503.json",
+      "kind": "json"
+    },
+    {
+      "host": "flood-api.open-meteo.com",
+      "path": "/v1/flood",
+      "pinned": [
+        "daily=river_discharge,river_discharge_median",
+        "forecast_days=5"
+      ],
+      "lat": 39.9042,
+      "lon": 116.4074,
+      "file": "upstream/flood-api-open-meteo-com/flood-api-open-meteo-com__v1-flood--JH5qJI22gL-YZIirzDBIYr5Q--39.9042_116.4074.json",
+      "kind": "json"
+    },
+    {
+      "host": "flood-api.open-meteo.com",
+      "path": "/v1/flood",
+      "pinned": [
+        "daily=river_discharge,river_discharge_median",
+        "forecast_days=5"
+      ],
+      "lat": 40.7128,
+      "lon": -74.006,
+      "file": "upstream/flood-api-open-meteo-com/flood-api-open-meteo-com__v1-flood--JH5qJI22gL-YZIirzDBIYr5Q--40.7128_-74.006.json",
+      "kind": "json"
+    },
+    {
+      "host": "flood-api.open-meteo.com",
+      "path": "/v1/flood",
+      "pinned": [
+        "daily=river_discharge,river_discharge_median",
+        "forecast_days=5"
+      ],
+      "lat": 48.8566,
+      "lon": 2.3522,
+      "file": "upstream/flood-api-open-meteo-com/flood-api-open-meteo-com__v1-flood--JH5qJI22gL-YZIirzDBIYr5Q--48.8566_2.3522.json",
+      "kind": "json"
+    },
+    {
+      "host": "flood-api.open-meteo.com",
+      "path": "/v1/flood",
+      "pinned": [
+        "daily=river_discharge,river_discharge_median",
+        "forecast_days=5"
+      ],
+      "lat": 51.5074,
+      "lon": -0.1278,
+      "file": "upstream/flood-api-open-meteo-com/flood-api-open-meteo-com__v1-flood--JH5qJI22gL-YZIirzDBIYr5Q--51.5074_-0.1278.json",
+      "kind": "json"
+    },
+    {
+      "host": "ll.thespacedevs.com",
+      "path": "/2.2.0/launch/upcoming/",
+      "pinned": [
+        "hide_recent_previous=true"
+      ],
+      "lat": null,
+      "lon": null,
+      "file": "upstream/ll-thespacedevs-com/ll-thespacedevs-com__2-2-0-launch-upcoming--V5hUWaT2tPemAb7Hrih37pyz--global.json",
+      "kind": "json"
+    },
+    {
+      "host": "open.er-api.com",
+      "path": "/v6/latest/CNY",
+      "pinned": [],
+      "lat": null,
+      "lon": null,
+      "file": "upstream/open-er-api-com/open-er-api-com__v6-latest-CNY--any--global.json",
+      "kind": "json"
+    },
+    {
+      "host": "services3.arcgis.com",
+      "path": "/T4QMspbfLg3qTGWY/arcgis/rest/services/WFIGS_Interagency_Perimeters_Current/FeatureServer/0/query",
+      "pinned": [
+        "f=geojson",
+        "geometrytype=esriGeometryEnvelope",
+        "insr=4326",
+        "maxallowableoffset=0.001",
+        "outfields=poly_IncidentName,attr_IncidentName,poly_GISAcres,attr_PercentContained,attr_FireDiscoveryDateTime,attr_FireCauseGeneral,attr_POOState",
+        "outsr=4326",
+        "resultoffset=0",
+        "resultrecordcount=2000",
+        "spatialrel=esriSpatialRelIntersects",
+        "where=1=1"
+      ],
+      "lat": null,
+      "lon": null,
+      "file": "upstream/services3-arcgis-com/services3-arcgis-com__T4QMspbfLg3qTGWY-arcgis-rest-services-WFIGS-Interagency-Perimeters-Current-FeatureServer-0-query--Eaic6p4oHJ4Z-PaFzzGb8Bgg--global.json",
+      "kind": "json"
+    },
+    {
+      "host": "services3.arcgis.com",
+      "path": "/T4QMspbfLg3qTGWY/arcgis/rest/services/WFIGS_Interagency_Perimeters_Current/FeatureServer/0/query",
+      "pinned": [
+        "f=geojson",
+        "geometrytype=esriGeometryEnvelope",
+        "insr=4326",
+        "maxallowableoffset=0.01",
+        "outfields=poly_IncidentName,attr_IncidentName,poly_GISAcres,attr_PercentContained",
+        "outsr=4326",
+        "resultrecordcount=2000",
+        "spatialrel=esriSpatialRelIntersects",
+        "where=1=1"
+      ],
+      "lat": null,
+      "lon": null,
+      "file": "upstream/services3-arcgis-com/services3-arcgis-com__T4QMspbfLg3qTGWY-arcgis-rest-services-WFIGS-Interagency-Perimeters-Current-FeatureServer-0-query--nK6hYyG1wjw0HHQTqyZGXxr8--global.json",
+      "kind": "json"
+    },
+    {
+      "host": "www.gdacs.org",
+      "path": "/gdacsapi/api/events/geteventlist/MAP",
+      "pinned": [
+        "eventtype=VO"
+      ],
+      "lat": null,
+      "lon": null,
+      "file": "upstream/www-gdacs-org/www-gdacs-org__gdacsapi-api-events-geteventlist-MAP--FPnIa1QmRCtmqUGX2R51o3dB--global.json",
+      "kind": "json"
+    },
+    {
+      "host": "www.gdacs.org",
+      "path": "/gdacsapi/api/events/geteventlist/MAP",
+      "pinned": [
+        "eventtype=FL"
+      ],
+      "lat": null,
+      "lon": null,
+      "file": "upstream/www-gdacs-org/www-gdacs-org__gdacsapi-api-events-geteventlist-MAP--Q9nWmJ8tXUZr1AhvIpINrG3x--global.json",
+      "kind": "json"
+    },
+    {
+      "host": "www.gdacs.org",
+      "path": "/gdacsapi/api/events/geteventlist/MAP",
+      "pinned": [
+        "eventtype=EQ"
+      ],
+      "lat": null,
+      "lon": null,
+      "file": "upstream/www-gdacs-org/www-gdacs-org__gdacsapi-api-events-geteventlist-MAP--pyODCMR2Ko9i2baSS3CWh6nD--global.json",
+      "kind": "json"
+    },
+    {
+      "host": "www.gdacs.org",
+      "path": "/gdacsapi/api/events/geteventlist/MAP",
+      "pinned": [
+        "eventtype=WF"
+      ],
+      "lat": null,
+      "lon": null,
+      "file": "upstream/www-gdacs-org/www-gdacs-org__gdacsapi-api-events-geteventlist-MAP--spmE9tlIKP3vImRddAaAd3ng--global.json",
+      "kind": "json"
+    },
+    {
+      "host": "www.nhc.noaa.gov",
+      "path": "/CurrentStorms.json",
+      "pinned": [],
+      "lat": null,
+      "lon": null,
+      "file": "upstream/www-nhc-noaa-gov/www-nhc-noaa-gov__CurrentStorms-json--any--global.json",
+      "kind": "json"
+    }
+  ]
+}

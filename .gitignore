@@ -1,0 +1,28 @@
+# 本地 Agent / 编辑器状态
+.mimosa/
+.zcode/
+.qoder/
+
+# 环境与密钥（保留空值示例）
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+*.jks
+id_rsa*
+
+# 日志与临时/系统文件
+*.log
+*.tmp
+.DS_Store
+Thumbs.db
+
+# 本地生成的审计截图（非源码）
+work/ui-audit-*/
+gui-test-screenshots/
+
+# 预防性依赖目录
+node_modules/
