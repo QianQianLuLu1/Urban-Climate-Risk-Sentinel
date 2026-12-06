@@ -1,8 +1,18 @@
 {
   "version": 1,
-  "generated_at": "2026-11-29T17:52:36.193Z",
+  "generated_at": "2026-12-04T08:39:33.262Z",
   "note": "vendor 供应链基线：任一文件 SHA-256 变化即视为漂移；改本文件必须同步核对来源 URL 与版本。",
   "entries": {
+    "vendor/auto-animate/0.10.2/index.min.js": {
+      "sha256": "26d8f8fd2c9c57674f60d2fb5cfcdc745c7eb9d674332dc7d4d1fa97219b0e1b",
+      "bytes": 9204,
+      "source": "https://registry.npmjs.org/@formkit/auto-animate/-/auto-animate-0.10.2.tgz"
+    },
+    "vendor/auto-animate/0.10.2/LICENSE": {
+      "sha256": "02d5eb6ab7b888ccff93e1c59b9a4dd4f97b5ac219f4f25cbf12fd5dd538bf3d",
+      "bytes": 1052,
+      "source": "https://registry.npmjs.org/@formkit/auto-animate/-/auto-animate-0.10.2.tgz"
+    },
     "vendor/cesium/1.124.0/Build/Cesium/Assets/approximateTerrainHeights.json": {
       "sha256": "36466e2dc84f6c173b609ffc704bc021cd9fdb33c287570bf57e4f566b58e6a6",
       "bytes": 299471,
@@ -1925,6 +1935,14 @@
     }
   },
   "tarballs": {
+    "auto-animate@0.10.2": {
+      "version": "0.10.2",
+      "license": "MIT",
+      "url": "https://registry.npmjs.org/@formkit/auto-animate/-/auto-animate-0.10.2.tgz",
+      "integrity": "sha512-t2Z3y8b/zB3wPWwgpc6JDVm4q0ezb5vfe2mqfUrQJ7XziZY8iYuhocQ7eJdTzowRePihrNbZ/DNJoFa6Yi5blg==",
+      "sha256": "efe18dc7877ecbe1e62c63fc3bcd237458d695eb20567188d7611c5be11c96e9",
+      "bytes": 17982
+    },
     "i18next@27.2.7": {
       "version": "27.2.7",
       "license": "MIT",

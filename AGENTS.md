@@ -32,6 +32,16 @@
 - `x-ge-key`、`authorization`、`x-ge-provider` 的剥离只发生在 stub 的 LLM 分支；server 模式不剥离。
 - 预览运行时分发与模式判定见 `work/build-standalone.mjs` 的 `RUNTIME_JS`。
 
+### 日地视角
+
+- 视角切换的纯逻辑（行星表、尺度、机位、插值、时长）集中在 `index.html` 的 `<script id="orbit-core">`，经 `window.__earthOrbitCore` 暴露，可脱离 DOM 用 `work/check-orbit.test.mjs` 验证。相机过渡对完整机位（位置、朝向、FOV）插值，时长按飞行距离在 1.5–2.5 秒间取值；`earth.anims=off` 时即时切换。
+- 过渡期间 `html[data-transition="on"]` 关闭舞台输入并禁用 OrbitControls；日地专属 HUD 按钮与标注以 CSS 变量 `--orbit-fade` 随场景同步淡入淡出，不再用 `hidden` 硬切。
+- 太阳系采用地心惯性系：太阳在 `S.sunPos`，全部天体登记在 `S.orbitBodies`（地球复用主舞台地球、位置为原点），位置按 J2000 平黄经与真实周期随模拟时间推算。轨道半径与行星半径为示意压缩比例，不是真实比例。
+- 行星材质为未光照材质加自算昼夜项（TSL 节点优先、GLSL 兜底），不向场景新增光源，避免改变主舞台地球受光；启动后延迟预编译日地对象（`warmUpOrbit()`），失败只告警。
+- 行星贴图默认为程序化风格贴图；设置 `earth.ptex` 开启后懒加载 `assets/planets/` 的写实行星贴图（Solar System Scope，CC BY 4.0，舞台左下显示署名），冥王星与地球不在此列。素材下载失败时保持风格贴图并提示，不静默。
+- 矮行星层（冥王星）由 HUD 按钮做会话级开关，不持久化。
+- `?orbit_debug=1` 暴露的 `window.__ORBIT_TEST` 只供 GUI 用例读取内部状态，不是公开接口。
+
 ### 设置与持久化
 
 `index.html` 的 `store` 会自动添加 `earth.` 前缀。设置项及实际 localStorage 键如下：
@@ -47,6 +57,7 @@
 | 界面动效 | `earth.anims` | `earth.anims` | `on` / `off` |
 | 玻璃质感 | `earth.glass` | `earth.glass` | `on` / `off` |
 | 浅色模式 | `earth.light` | `earth.light` | `on` / `off` |
+| 写实行星贴图 | `earth.ptex` | `earth.ptex` | `on` / `off`（默认 off；离线预览版未内置素材，开关给出不可用提示并保持风格贴图） |
 | 上帝视角会话与偏好 | `ge_style`、`ge_starlink`、`ge_radar_alpha`、`ge_imagery_date`、`ge_route_kind`、`ge_cockpit`、`ge_detect`、`ge_tour` | 同名加前缀 | 视觉风格、星链选装、雷达透明度、影像日期、路线方式、座舱跟随、检测视图、巡检进度 |
 | 智能体偏好与档案 | `ma_provider`、`ma_tts`、`ma_profiles` | `earth.ma_provider`、`earth.ma_tts`、`earth.ma_profiles` | provider 选择、播报开关、研判档案数组 |
 
@@ -151,6 +162,8 @@ Edge 侧未捆绑 SDG 快照，`climate` 的 `sdg` 路由返回 `snapshot_missin
 | `work/build-standalone.mjs` | 单 HTML 预览构建器及内联预览运行时；产物模板由脚本维护 |
 | `work/check-html.mjs` | 脚本语法、文档路径和本地 markup 不变量检查 |
 | `work/fetch-vendor.mjs` | 本地依赖下载与 SHA-256 基线维护 |
+| `work/fetch-planet-textures.mjs` | 日地视角写实行星贴图下载与 `--check` 校验（零依赖）；素材放 `assets/planets/` 而非 `vendor/`，因为 `fetch-vendor --check` 对 `vendor/` 做全目录孤儿检测 |
+| `work/check-orbit.test.mjs` | 日地视角纯逻辑核心的 `node:test` 单测；不替代浏览器验收 |
 | `work/pack.mjs` | 打包边界、疑似密钥、体积与 CRC 检查；不代替人工审查 |
 
 ## 开发规约
@@ -192,12 +205,16 @@ npm run check:backend
 npm run check:climate
 npm run check:llm
 npm run check:offline
+npm run check:orbit
+node work/fetch-planet-textures.mjs --check
 node work/fetch-climate-data.mjs --check
 node work/build-sample-data.mjs --check
 node work/build-standalone.mjs --check
 node work/fix-china-boundary.mjs --check
 node work/pack.mjs --dry-run
 node --test work/check-pack.mjs
+# 浏览器 GUI 验收（日地视角分组）
+node work/gui-check.mjs --target=main --grep "M-14"
 ```
 
 - `npm run validate` 等于 `check-locales + check-html`，不是全量测试套件。
@@ -205,6 +222,8 @@ node --test work/check-pack.mjs
 - `check-html` 还检查内联与指定脚本语法及本地 markup 不变量，不等同于在线 W3C 校验或浏览器验收。
 - `check:climate`、`check:llm` 默认只跑确定性单测；对应脚本不带 `--no-integration` 时才包含集成检查。
 - `check:offline` 需要已存在的样例和预览产物；预览段缺产物时会跳过。
+- `check:orbit` 只覆盖脱离 DOM 的插值数学、行星表、尺度与静态挂点；过渡连续性、交互锁、悬停与卡片等行为由 `work/gui-check.mjs` 的日地视角用例（M-140 起）在真实浏览器验证，依赖 `?orbit_debug=1` 白盒钩子。三条渲染管线对日地视角各有浏览器覆盖：原生 WebGPU（M-14x）、WebGL2 降级（M-149，以 `data-three` 区分于 WebGLRenderer）、WebGLRenderer + GLSL（预览镜像 P-030～P-032，与主版本共用同一组检查体）。
+- `fetch-planet-textures.mjs --check` 零网络核对 `assets/planets/` 的 SHA-256 基线并做孤儿检测；缺 lock 时先运行不带 `--check` 的落地命令（需外网）。
 - 打包前必须审查 `--dry-run` 清单；打包器会跳过环境文件、`.git/`、`node_modules/` 与本地 Agent 状态目录，但不会自动排除日志、PDF/PPTX 或带日期的 GUI 审计截图目录。
 - 只报告本次实际执行且成功的结果，不预填测试通过数、预览字节数或打包文件数。
 

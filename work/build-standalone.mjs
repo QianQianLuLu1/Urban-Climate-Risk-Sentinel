@@ -14,6 +14,8 @@
  *   - three.core.js / three.module.js / OrbitControls.js 构建期做 ESM→全局最小变换
  *     （剥离 export、改写相对 import 为 window 解构），file:// 模块 CORS 下可加载；
  *     Node vm 冒烟断言防变换破坏；CDN 镜像回退链同步禁用（零外联）；
+ *   - auto-animate（内容切换动画库）同样 ESM→全局最小变换为 window.__AUTO_ANIMATE__，
+ *     由 index.html 的 maLoadAutoAnimate() 优先读取（importmap 剥离后裸 specifier 不可解析）；
  *   - 上帝视角（Cesium）预览版禁用（Workers 无法 file:// 零外联运行），setGodsEye 单点拦截
  *     并诚实提示；
  *   - importmap 剥离（P6，消除 file:// CORS 噪声）为仅产物补丁；默认八项研判流程由主源码
@@ -138,6 +140,32 @@ function transformOrbitControls(src) {
   if (!ex) throw new Error('[build] OrbitControls.js 未找到 ^export {...}; 语句');
   out = out.replace(ex[0], () => 'window.__THREE_ADDONS__ = ' + exportToObject(ex[1]) + ';');
   return strictIife(out);
+}
+
+/* ---------- auto-animate ESM→全局最小变换（单文件 min 构建，尾部唯一 export 语句） ----------
+   主版本经 importmap 用 import('auto-animate') 按需加载；预览版 importmap 被 P6 剥离，
+   故构建期内联为 window.__AUTO_ANIMATE__，由 index.html 的 maLoadAutoAnimate() 优先读取。 */
+function transformAutoAnimate(src) {
+  const ex = src.match(/export\s*\{([^}]*)\}\s*;?\s*$/);
+  if (!ex) throw new Error('[build] auto-animate index.min.js 未找到尾部 export {...} 语句');
+  const body = src.slice(0, ex.index);
+  if (/(^|[\s;])import[\s{*]/.test(body)) throw new Error('[build] auto-animate index.min.js 含 import 语句，预览内联要求自包含');
+  return strictIife(body + '\nwindow.__AUTO_ANIMATE__ = ' + exportToObject(ex[1]) + ';\n');
+}
+function smokeTestAutoAnimate(src) {
+  const sandbox = { console, setTimeout, clearTimeout, setInterval, clearInterval, queueMicrotask };
+  sandbox.window = sandbox;
+  sandbox.self = sandbox;
+  sandbox.globalThis = sandbox;
+  vm.createContext(sandbox);
+  vm.runInContext(src, sandbox, { filename: 'auto-animate.js' });
+  const probe = vm.runInContext(
+    '(function(){' +
+    '  var a = window.__AUTO_ANIMATE__;' +
+    '  return { ok: !!a, fn: typeof (a && a.autoAnimate) === "function", dflt: typeof (a && a.default) === "function" }; })()',
+    sandbox, { filename: 'preview-smoke-aa.js' });
+  if (!probe.ok || !probe.fn) throw new Error('[build] auto-animate 冒烟失败：' + JSON.stringify(probe));
+  return probe;
 }
 
 /* ---------- Node vm 冒烟：变换后的三件套必须可执行且导出完整 ---------- */
@@ -422,6 +450,12 @@ function assemble() {
   const ocT = transformOrbitControls(ocSrc);
   smokeTestThree(coreT, moduleT, ocT);
 
+  /* auto-animate：主版本按需 import('auto-animate')，预览版内联为全局（P6 剥离 importmap 后仍可用） */
+  const aaSrc = readFileSync(path.join(ROOT, 'vendor', 'auto-animate', '0.10.2', 'index.min.js'), 'utf8');
+  assertNoScriptTerminator(aaSrc, 'auto-animate/index.min.js');
+  const aaT = transformAutoAnimate(aaSrc);
+  smokeTestAutoAnimate(aaT);
+
   const { manifest, files } = collectSampleData();
   /* 内联完整性校验（防复发，2026-10-07）：P0/P1 所需样例签名必须全部可命中，缺失即构建失败。
      REQUIRED_COVERAGE/coverageGaps 与录制管线共用单一事实源（work/build-sample-data.mjs）。 */
@@ -450,6 +484,7 @@ function assemble() {
     '<script>\n/* [预览版内联 vendor/three/0.185.0/build/three.core.js —— ESM→全局变换] */\n' + coreT + '\n</script>',
     '<script>\n/* [预览版内联 vendor/three/0.185.0/build/three.module.js —— ESM→全局变换，WebGL 构建] */\n' + moduleT + '\n</script>',
     '<script>\n/* [预览版内联 vendor/three/0.185.0/examples/jsm/controls/OrbitControls.js —— ESM→全局变换] */\n' + ocT + '\n</script>',
+    '<script>\n/* [预览版内联 vendor/auto-animate/0.10.2/index.min.js —— ESM→全局变换，供 maLoadAutoAnimate() 读取] */\n' + aaT + '\n</script>',
     coreModules,
   ].join('\n');
 
@@ -485,26 +520,22 @@ function assemble() {
 
   /* P5 预览标题/横幅/GE 提示已由 P0c 六语资源覆盖，不再补丁旧 I18N.en 字典 */
 
-  /* P6 剥离 importmap（runner 阶段 8 留档 P3 待办）：预览版 three 已全局化内联，三条裸
-     specifier 导入（'three'/'three-webgl'/'three/addons/…'）均在 try/catch 内并有内联兜底；
-     保留 importmap 只会让 file:// 页面产生指向不存在路径的 CORS 网络噪声。 */
-  out = patchOnce(out, `<script type="importmap">
-{
-  "imports": {
-    "three": "./vendor/three/0.185.0/build/three.webgpu.js",
-    "three-webgl": "./vendor/three/0.185.0/build/three.module.js",
-    "three/addons/": "./vendor/three/0.185.0/examples/jsm/"
-  }
-}
-</script>
-`, '<!-- [预览版] importmap 已剥离：three 全局化内联 + 裸 specifier 导入 try/catch 兜底（消除 file:// CORS 噪声） -->\n', 'P6 importmap 剥离');
+  /* P6 剥离 importmap（runner 阶段 8 留档 P3 待办）：预览版 three / auto-animate 已全局化内联，
+     四条裸 specifier 导入（'three'/'three-webgl'/'three/addons/…'/'auto-animate'）均在 try/catch
+     内并有内联兜底；保留 importmap 只会让 file:// 页面产生指向不存在路径的 CORS 网络噪声。
+     按整块 <script type="importmap">…</script> 定位（条目增减不再漂移锚点），仍要求恰好 1 处。 */
+  const importmapRe = /<script type="importmap">[\s\S]*?<\/script>\n?/g;
+  const importmapHits = (out.match(importmapRe) || []).length;
+  if (importmapHits !== 1) throw new Error(`[build] 补丁锚点非唯一（P6 importmap 剥离）：命中 ${importmapHits} 次`);
+  out = out.replace(importmapRe, () => '<!-- [预览版] importmap 已剥离：three / auto-animate 全局化内联 + 裸 specifier 导入 try/catch 兜底（消除 file:// CORS 噪声） -->\n');
 
   /* 结构断言：CDN 回退链已消失、运行时/资源就位、importmap 已剥离、八项默认流程来自主源码且无产物补步 */
   if (out.includes('import(CFG.THREE')) throw new Error('[build] 结构断言失败：仍残留 CDN 镜像 import');
   if (out.includes('src="./src/locales/') || out.includes('src="./vendor/i18next/')) throw new Error('[build] 结构断言失败：i18n 资源未内联');
   if (out.includes('type="importmap"')) throw new Error('[build] 结构断言失败：importmap 未剥离');
   for (const marker of ['__GE_PREVIEW__', 'ge-preview-data', 'ge-preview-sdg', 'ge-preview-runtime',
-    '__I18N_RESOURCES__', '__I18N_PREVIEW_OVERRIDES__', 'window.THREE = Object.assign', 'window.__PREVIEW_CORES__']) {
+    '__I18N_RESOURCES__', '__I18N_PREVIEW_OVERRIDES__', 'window.THREE = Object.assign', 'window.__PREVIEW_CORES__',
+    'window.__AUTO_ANIMATE__']) {
     if (!out.includes(marker)) throw new Error('[build] 结构断言失败：缺少 ' + marker);
   }
 

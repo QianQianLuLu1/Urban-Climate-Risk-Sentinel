@@ -87,6 +87,23 @@ const LIBRARIES = [
       ],
     },
   },
+  {
+    /* 板块内容切换动画（MA 报告区）：零依赖 ESM 单文件，仅取 index.min.js + LICENSE */
+    id: 'auto-animate', version: '0.10.2', license: 'MIT',
+    base: 'vendor/auto-animate/0.10.2',
+    origin: 'https://registry.npmjs.org/@formkit/auto-animate/-/auto-animate-0.10.2.tgz',
+    runtimeDependencies: '无',
+    tarball: {
+      urls: ['https://registry.npmjs.org/@formkit/auto-animate/-/auto-animate-0.10.2.tgz'],
+      integrity: 'sha512-t2Z3y8b/zB3wPWwgpc6JDVm4q0ezb5vfe2mqfUrQJ7XziZY8iYuhocQ7eJdTzowRePihrNbZ/DNJoFa6Yi5blg==',
+      minBytes: 1000,
+      marker: 'index.min.js',
+      extract: [
+        { from: 'package/index.min.js', to: 'index.min.js' },
+        { from: 'package/LICENSE', to: 'LICENSE' },
+      ],
+    },
+  },
 ];
 
 /* ── 工具 ──────────────────────────────────────────────────────────────── */
@@ -416,7 +433,7 @@ async function writeVendorsMd(lock) {
   const rows = LIBRARIES.map((lib) => {
     const files = Object.keys(lock.entries).filter((r) => r.startsWith(lib.base + '/'));
     const bytes = files.reduce((s, r) => s + (lock.entries[r].bytes || 0), 0);
-    const key = files.find((r) => /Cesium\.js$|three\.webgpu\.js$|satellite\.min\.js$|pbf\.min\.js$|i18next\.min\.js$/.test(r));
+    const key = files.find((r) => /Cesium\.js$|three\.webgpu\.js$|satellite\.min\.js$|pbf\.min\.js$|i18next\.min\.js$|index\.min\.js$/.test(r));
     return `| ${lib.id} | ${lib.version} | ${lib.license} | ${files.length} | ${(bytes / 1048576).toFixed(1)} MB | \`${key}\` | \`${(lock.entries[key] || {}).sha256 || ''}\` |`;
   });
   const tarballRows = Object.entries(lock.tarballs || {}).map(([name, meta]) =>
@@ -427,7 +444,7 @@ async function writeVendorsMd(lock) {
 > 本文件由 \`node work/fetch-vendor.mjs\` 自动生成；基线校验：\`node work/fetch-vendor.mjs --check\`（零网络，逐文件 SHA-256 复核）。
 > 供应链基线：\`vendor-lock.json\`（${Object.keys(lock.entries).length} 个文件 / ${(totalBytes / 1048576).toFixed(1)} MB / 生成于 ${lock.generated_at}）。
 > 主版本的 CDN 仅为页面端次要镜像（锁定同版本，见 index.html importmap 与 CFG *_MIRROR 常量）；单文件预览版禁用 CDN 回退。分发与运行以本目录为准。
-> i18next 仅使用官方 npm registry tarball（无 CDN、无运行时依赖）；下载时校验 registry SRI，并锁定 tarball SHA-256。
+> i18next 与 auto-animate 仅使用官方 npm registry tarball（无 CDN、无运行时依赖）；下载时校验 registry SRI，并锁定 tarball SHA-256。
 
 | 库 | 版本 | 许可 | 文件数 | 体积 | 关键文件 | 关键文件 SHA-256 |
 |---|---|---|---|---|---|---|
@@ -440,6 +457,7 @@ ${rows.join('\n')}
 - satellite.js 6.0.2：https://cdn.jsdelivr.net/npm/satellite.js@6.0.2/dist/satellite.min.js
 - pbf 3.3.0：https://cdn.jsdelivr.net/npm/pbf@3.3.0/dist/pbf.min.js
 - i18next 27.2.7：MIT，无运行时依赖；官方 npm tarball https://registry.npmjs.org/i18next/-/i18next-27.2.7.tgz，仅解出 \`package/dist/umd/i18next.min.js\` 与 \`package/LICENSE\` 到 \`vendor/i18next/27.2.7/\`
+- auto-animate 0.10.2（@formkit/auto-animate）：MIT，无运行时依赖；官方 npm tarball https://registry.npmjs.org/@formkit/auto-animate/-/auto-animate-0.10.2.tgz，仅解出 \`package/index.min.js\`（ESM，导出 autoAnimate / getTransitionSizes）与 \`package/LICENSE\` 到 \`vendor/auto-animate/0.10.2/\`
 
 ## Tarball 完整性校验
 

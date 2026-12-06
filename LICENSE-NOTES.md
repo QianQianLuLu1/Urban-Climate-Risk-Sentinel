@@ -14,6 +14,7 @@
 | [satellite.js](https://github.com/shashwatak/satellite-js) | 6.0.2 | MIT | TLE 解析与 SGP4 递推；本地 `vendor/satellite.js/6.0.2/`。保留来源、版本和适用许可声明。 |
 | [pbf](https://github.com/mapbox/pbf) | 3.3.0 | MIT | GTFS-RT `.pb` 浏览器端解码；本地 `vendor/pbf/3.3.0/`。保留来源、版本和适用许可声明。 |
 | [i18next](https://www.i18next.com/) | 27.2.7 | MIT | 六语初始化、回退与插值；本地 `vendor/i18next/27.2.7/`。UMD 与 `vendor/i18next/27.2.7/LICENSE` 必须一同保留。 |
+| [auto-animate](https://github.com/formkit/auto-animate) | 0.10.2 | MIT © FormKit | 气候智能体报告区各板块内容切换过渡（`index.html` 内 `maZoneAnimate` 按需加载）；本地 `vendor/auto-animate/0.10.2/`（`index.min.js` + `LICENSE`）。零运行时依赖；离线预览版由 `work/build-standalone.mjs` 做 ESM→全局最小变换后内联为 `window.__AUTO_ANIMATE__`。加载失败即降级为 CSS 过渡，不得移除 `LICENSE` 文件。 |
 
 MIT 与 Apache-2.0 不要求额外的屏显署名，但“不要求 UI 署名”不等于可以删除版权、许可或 NOTICE。修改依赖版本、来源或镜像时，必须同步更新锁定基线并重新核对许可。
 
@@ -37,6 +38,7 @@ MIT 与 Apache-2.0 不要求额外的屏显署名，但“不要求 UI 署名”
 | DataV GeoAtlas areas_v3 | 官方行政区划数据衍生集；具体使用条件以发布页为准 | 保留 `index.html` 内 GeoJSON 装载注记（只记数据集名，不含 URL）与 `work/fix-china-boundary.mjs` 固化的 DataV 来源 URL；不得把 DataV 描述为审图批准。 |
 | Natural Earth 110m Admin-0 | 公有领域 | 保留 GeoJSON 装载注记中的 Natural Earth 来源声明；公有领域不免除人工地图合规复核。 |
 | 气候风险数据源 | 逐源条件见 `DATA_SOURCES.md` 第七节 | `supabase/functions/climate/core.mjs` 的 `sources[]` 是强制契约；前端简报必须展示实际使用源的名称、许可和 URL。中央气象台、WAQI、GDACS 等有专门归因要求的来源不得省略。 |
+| Solar System Scope 行星贴图 | CC BY 4.0；发布方注明基于 NASA 高程与影像数据 | 日地视角开启写实行星贴图（`earth.ptex=on`）期间，舞台左下 `#texCredit` 保留 `行星贴图：Solar System Scope（CC BY 4.0），基于 NASA 数据`；关闭贴图或回到地球视角时素材不再显示，署名随之隐藏。素材不随离线预览版分发。 |
 
 CelesTrak、USGS、NOAA NHC / nowCOAST、NIFC WFIGS、NASA FIRMS 等公开数据源按各自条款使用；即使没有强制屏显署名，也不得删除现有来源元数据或把接入成功表述为条款已获批准。
 
@@ -75,6 +77,7 @@ CelesTrak、USGS、NOAA NHC / nowCOAST、NIFC WFIGS、NASA FIRMS 等公开数据
 
 ```bash
 node work/fetch-vendor.mjs --check   # 零网络核对本地依赖来源与 SHA-256 基线
+node work/fetch-planet-textures.mjs --check   # 零网络核对写实贴图（CC BY 4.0）的 SHA-256 基线
 npm run check:backend               # 天气、汇率等共享核心与本地代理检查
 npm run validate                    # 语言资源、脚本语法、文档路径与本地 markup 不变量
 node work/fix-china-boundary.mjs --check  # 底图数据合规断言，不等于人工地图复核

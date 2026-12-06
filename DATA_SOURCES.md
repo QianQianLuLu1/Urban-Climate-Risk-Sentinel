@@ -107,6 +107,15 @@
 | 阿里云百炼（通义千问兼容模式） | https://dashscope.aliyuncs.com/compatible-mode/ | 阿里云服务条款（OpenAI 兼容） | 否（同上） | 是 | 白名单备选 provider（qwen-turbo/plus/max） | 同上 | 2026-10-05 |
 | SiliconFlow 硅基流动 | https://api.siliconflow.cn/ | 硅基流动服务条款（OpenAI 兼容聚合） | 否（同上） | 是 | 白名单备选 provider（DeepSeek-V3 / Qwen2.5-72B 等） | 同上 | 2026-10-05 |
 
+## 九、日地视角素材与常数
+
+> 行星贴图不是运行时数据源：文件由构建期脚本落地并做 SHA-256 锁定，页面只从同源 `assets/planets/` 读取，不向 Solar System Scope 发起请求；离线预览版不内联这批素材。
+
+| 数据源 | 官方 URL | 许可证 / 条款 | 免密钥 | 需注册 | 用途 | 归因文案 | 核实日期 |
+|---|---|---|---|---|---|---|---|
+| Solar System Scope 2K 行星贴图 | https://www.solarsystemscope.com/textures/ | CC BY 4.0（页面原文 "Distributed under Attribution 4.0 International license"，允许任意用途含商用，须署名；发布方注明 "based on NASA elevation and imagery data"） | 是 | 否 | 日地视角"写实行星贴图"（`earth.ptex=on`）：水星、金星大气、火星、木星、土星、土星环 alpha、天王星、海王星共 8 个文件；`work/fetch-planet-textures.mjs` 落地 `assets/planets/`，基线见同目录 `planet-textures-lock.json` | 日地视角舞台左下 `行星贴图：Solar System Scope（CC BY 4.0），基于 NASA 数据`（`#texCredit`，叠在比例示意行上方，开关开启时显示） | 2026-12-05 |
+| 行星轨道与尺寸常数 | https://nssdc.gsfc.nasa.gov/planetary/factsheet/ （NASA Planetary Fact Sheet）与 JPL 近似历表 | 公开的事实性数值，无版权限制 | 是 | 否 | 八大行星与冥王星的日距、公转周期、J2000 平黄经、赤道直径，手工录入 `index.html` 的 `orbit-core` 行星表；不运行时取数，页面展示为示意压缩比例 | 行星卡片注明"尺寸与距离为示意压缩比例，轨道位置随模拟时间推算" | 2026-12-05 |
+
 ## 当前响应与证据口径
 
 气候响应包含 assessment_status、data_mode、sample、fetched_at、missing；样例另含 captured_at。缺证据不再默认低风险，SDG 为国家背景快照并排除城市综合风险。WFIGS 空结果不代表北京低风险；FIRMS 未配置或子源失败如实记录。GDACS 按事件去重并保留位置缺失与灾种失败。离线样例保留原始日期，不平移到今天。详细接入约定见 [AGENTS.md](AGENTS.md)；许可核实以本表登记为依据。
