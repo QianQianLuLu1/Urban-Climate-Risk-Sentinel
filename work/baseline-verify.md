@@ -50,7 +50,7 @@
 
 重建时暴露：`[build] 补丁锚点非唯一（P3a three CDN 兜底）：命中 0 次`。
 
-根因同 2.1：`index.html` 被 CRLF 化（14 976 处），`patchOnce` 的锚点是 LF 字面量。同一处修复（§2.1）后 496 行内联装配全部命中，产物逐字节可复现。
+根因同 2.1：`index.html` 被 CRLF 化（14 976 处），`patchOnce` 的锚点是 LF 字面量。同一处修复（§2.1）后全部补丁锚点重新命中，产物与主版本逐字节可复现（`node work/build-standalone.mjs --check` 通过）。
 
 > 影响面：三处缺陷全部源于检出行尾，任何 Windows 上的干净 clone 都会复现；Linux/macOS 不受影响。这是「既有复用可复现」目标在本机的前置条件，故在基线阶段先修。
 

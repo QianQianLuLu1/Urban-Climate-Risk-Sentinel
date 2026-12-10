@@ -12,6 +12,7 @@
 - 六语资源为 `src/locales/{ar,zh,en,fr,ru,es}.json`；`resources.generated.js` 由 `work/build-locales.mjs` 生成，不手工编辑。
 - 城市与边界数据内联于 `index.html` 的 `data-cities`、`data-capitals`、`data-geo`；冻结样例与 SDG 快照分别位于 `data/samples/`、`data/climate/`。
 - 主版本需 Node.js 18+；服务器只监听 `127.0.0.1`，不监听所有网卡。
+- 哪些模块必须自持、哪些该换成开源实现：见 `SELF-OWNED.md`（保留自研清单与反例判据）。改动自研边界时，本文件、`SELF-OWNED.md`、`vendor/VENDORS.md` 三处同步。
 
 ## 当前架构
 
