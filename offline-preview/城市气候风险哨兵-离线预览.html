@@ -112476,6 +112476,15 @@ function geStopTimers() {
   for (const def of GE_LAYER_DEFS) GE.layers[def.id].timer = 0;
 }
 
+/* 隐藏页暂停图层轮询：14 个图层的浏览器直连外联在后台标签页里纯属浪费。
+   geStartTimers() 首行已是 geStopTimers()，重复调用不会叠加 timer，故恢复可见时直接复用；
+   GE.active 为假（上帝视角未开启）时监听器直接返回，不介入 Three.js 主循环与 fpsCap。 */
+document.addEventListener('visibilitychange', () => {
+  if (!GE.active) return;
+  if (document.hidden) geStopTimers();
+  else geStartTimers();
+});
+
 /* ── 图层注册表运行时：开关 / 加载分发 / 状态与面板渲染 ───────────────────── */
 
 function geLoadLayer(id) {

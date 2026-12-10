@@ -11,6 +11,8 @@
  *      零密钥环境）：health mock 语义、真实 core 契约、八城×八工具（六灾种+灾害聚合+SDG）
  *      样例覆盖与 risk_level、GE 专属代理不可达语义、校验不放宽、
  *      LLM demo 语义（密钥剥离）、保留原始时间和样例标记度、内嵌样例与 data/samples 逐字节一致。
+ *   D. 主版本：从 index.html 抽出 visibilitychange 监听块，在 vm 中以真实回调语义驱动，
+ *      断言隐藏页停掉全部图层轮询（不再产生新的 /api/* 请求）、恢复可见后重启、未开上帝视角时不动。
  * exit 0 = 全过。
  */
 
@@ -394,10 +396,53 @@ async function testPreview() {
   }
 }
 
+/* D. 主版本隐藏页暂停图层轮询：从 index.html 抽出 visibilitychange 监听块，
+   在 vm 里以真实回调语义驱动（注入 document.hidden 与 geStartTimers/geStopTimers 探针），
+   断言隐藏页不再保留任何轮询计时器——即隐藏页不会再产生新的 /api/* 请求。 */
+function testHiddenTabPause() {
+  console.log('\n── D. 主版本：隐藏页暂停图层轮询 ──');
+  const html = readFileSync(path.join(ROOT, 'index.html'), 'utf8');
+  /* index.html 另有一处 visibilitychange 监听（渲染循环 fps 预热/风场时间戳），与本断言无关：
+     这里只取「操作 GE 图层计时器」的那一块，保证主循环那段保持零改动。 */
+  const blocks = [...html.matchAll(/document\.addEventListener\('visibilitychange',[\s\S]*?\n\}\);/g)]
+    .map((m) => m[0])
+    .filter((block) => block.includes('geStopTimers'));
+  ok(blocks.length === 1, 'index.html 恰有 1 处 visibilitychange 监听负责暂停图层轮询', blocks.length);
+  if (blocks.length !== 1) return;
+
+  const drive = (active, hidden) => {
+    const calls = [];
+    const listeners = [];
+    const document = {
+      hidden,
+      addEventListener: (type, fn) => { if (type === 'visibilitychange') listeners.push(fn); },
+    };
+    vm.runInNewContext(blocks[0], {
+      document,
+      GE: { active },
+      geStopTimers: () => calls.push('stop'),
+      geStartTimers: () => calls.push('start'),
+    });
+    listeners.forEach((fn) => fn());
+    return { calls: calls.join(','), registered: listeners.length };
+  };
+
+  const hiddenState = drive(true, true);
+  ok(hiddenState.registered === 1 && hiddenState.calls === 'stop',
+    '上帝视角开启时切到隐藏页 → 停掉全部图层轮询（无新增 /api 请求）', hiddenState);
+  const visibleState = drive(true, false);
+  ok(visibleState.calls === 'start',
+    '恢复可见 → 重新启动轮询（geStartTimers 首行自带 geStopTimers，不叠加）', visibleState);
+  const inactiveState = drive(false, true);
+  ok(inactiveState.calls === '',
+    '上帝视角未开启时隐藏 → 不触碰计时器，不介入 Three.js 主循环', inactiveState);
+}
+
 async function main() {
   console.log('[check-offline] 离线演示模式自测（端口 ' + PORT + '，全程零外联）');
   await testOffline();
   await testOnline();
+  testHiddenTabPause();
   await testPreview();
   console.log(`\n[check-offline] ${process.exitCode ? '存在失败项' : '全部通过'}（${n} 断言）`);
   if (process.exitCode) process.exit(1);
