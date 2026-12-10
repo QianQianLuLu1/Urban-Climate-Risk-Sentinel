@@ -167,6 +167,18 @@ Edge 侧未捆绑 SDG 快照，`climate` 的 `sdg` 路由返回 `snapshot_missin
 | `work/check-orbit.test.mjs` | 日地视角纯逻辑核心的 `node:test` 单测；不替代浏览器验收 |
 | `work/pack.mjs` | 打包边界、疑似密钥、体积与 CRC 检查；不代替人工审查 |
 
+## 依赖分层
+
+| 层 | 允许内容 | 入库 | 约束 |
+|---|---|---|---|
+| 仓库根 `package.json` | 仅 `scripts` 聚合命令 | 是 | `dependencies`/`devDependencies` 恒为空；`node serve.mjs` 在无 `npm install` 的干净 clone 上直接启动；`npm run verify` 内不得出现需要 `npm ci` 或联网的命令 |
+| `work/gui/` | GUI 验收 runner 的 playwright 及其 lockfile | 是（`node_modules/` 忽略） | 唯一允许新增 npm 依赖的目录；安装命令 `cd work/gui && npm ci && npx playwright install chromium`；不进 `npm start` / `npm run verify` |
+| `supabase/functions/shared/` | Node 与 Deno 共用的纯逻辑模块 | 是（`Dockerfile` 会 COPY） | 只依赖 Web 标准 API，禁 `node:` 前缀与 npm 包 |
+| `vendor/` | 运行时浏览器库 | 是 | 沿用 `work/fetch-vendor.mjs` 的 SRI / SHA-256 基线，`--check` 零网络逐文件复核；不手工编辑 |
+| `work/` | 测试、校验、录制、打包脚本 | 是 | 不进容器镜像（`Dockerfile` 未 COPY），不得把运行期共享模块放这里 |
+
+新增任何依赖必须同时登记版本与许可（`vendor/VENDORS.md` 或本表 + lockfile），并保留可复现基线；不得新建其他依赖目录。
+
 ## 开发规约
 
 - 最小化改动：只改任务相关文件，不顺手重构，不修改其他 Agent 的文件，不删除未授权文件。
@@ -194,7 +206,12 @@ Agent 不得读取、展示、复制、记录、上传或转发真实密钥值�
 
 ## 验证范围
 
+提交前的唯一门禁入口是 `npm run verify`：串行执行下表全部检查（串行是为了避开 8897/8898/8899 子进程端口冲突），exit 0 即全绿。
+
 ```bash
+# 一条门禁（提交前必跑）
+npm run verify
+
 # 文档改动后的基础验证
 npm run validate
 
