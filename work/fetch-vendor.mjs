@@ -8,6 +8,7 @@
  *   node work/fetch-vendor.mjs           # 落地（已存在且校验通过的文件跳过；lock 缺失时先下载后建 lock）
  *   node work/fetch-vendor.mjs --check   # 零网络：按 lock 逐文件复核 SHA-256，任一漂移即非 0 退出
  *   node work/fetch-vendor.mjs --force   # 忽略现状整包重下（清空 vendor/ 后重建）
+ *   node work/fetch-vendor.mjs --report-outdated  # 只读：查 registry 的 latest 版本与许可，出「版本差报告」
  *
  * 下载源：jsdelivr（既有单文件）+ npm registry（Cesium/i18next tarball；Cesium 另有 npmmirror 兜底镜像）。
  * cdnjs 不用于落地（分发源只认 jsdelivr/npm registry；cdnjs 仅作为页面端次要镜像之一）。
@@ -32,6 +33,16 @@ const VENDORS_MD = path.join(VENDOR, 'VENDORS.md');
 
 const FORCE = process.argv.includes('--force');
 const CHECK = process.argv.includes('--check');
+const REPORT_OUTDATED = process.argv.includes('--report-outdated');
+
+/* 未知参数直接拒绝：静默忽略 --forse 之类的笔误会让"以为升级了"变成事故 */
+const KNOWN_FLAGS = new Set(['--force', '--check', '--report-outdated']);
+const unknownFlags = process.argv.slice(2).filter((a) => a.startsWith('--') && !KNOWN_FLAGS.has(a));
+if (unknownFlags.length) {
+  console.error(`[fetch-vendor] 未知参数：${unknownFlags.join(' ')}
+用法：node work/fetch-vendor.mjs [--check | --force | --report-outdated]`);
+  process.exit(2);
+}
 
 /* ── 锁定版本清单（与 index.html importmap/CFG 引用一一对应）────────────── */
 const LIBRARIES = [
@@ -182,8 +193,88 @@ function relativeImports(src) {
   return out;
 }
 
+/* ── 版本差报告（只读）────────────────────────────────────────────────────
+   把「改脚本 + 重生成 386 文件基线」的人肉升级，变成先看报告的常规动作。
+   硬约束：不下载、不改写 vendor/、不改写 vendor-lock.json、不改写 VENDORS.md。 */
+
+/* id 与 npm 包名不一致的唯一一个（scoped 包），其余 id 即包名 */
+const NPM_NAME = { 'auto-animate': '@formkit/auto-animate' };
+
+function semverCore(version) {
+  const m = /^(\d+)\.(\d+)\.(\d+)/.exec(String(version || ''));
+  return m ? { major: Number(m[1]), minor: Number(m[2]), patch: Number(m[3]) } : null;
+}
+
+/* 落后多少：同 major 内按 minor / patch 计，跨 major 不下结论（升级风险需人工评估） */
+function gapLabel(locked, latest) {
+  const a = semverCore(locked), b = semverCore(latest);
+  if (!a || !b) return '版本号无法解析';
+  if (a.major !== b.major) return `跨 major（${a.major}→${b.major}）`;
+  if (b.minor !== a.minor) return `${b.minor - a.minor} 个 minor`;
+  if (b.patch !== a.patch) return `${b.patch - a.patch} 个 patch`;
+  return '已是最新';
+}
+
+async function fetchLatestMeta(npmName) {
+  const res = await fetch(`https://registry.npmjs.org/${npmName.replace('/', '%2F')}/latest`, {
+    signal: AbortSignal.timeout(15000),
+    headers: { 'User-Agent': 'earth-exhibit-vendor-report/1.0' },
+  });
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  const data = await res.json();
+  if (!data || typeof data.version !== 'string') throw new Error('registry 响应缺少 version 字段');
+  const license = typeof data.license === 'string' ? data.license
+    : (data.license && typeof data.license.type === 'string' ? data.license.type : '');
+  return { version: data.version, license };
+}
+
+async function reportOutdated() {
+  if (!Array.isArray(LIBRARIES) || !LIBRARIES.length) throw new Error('LIBS 常量缺失或为空，无法生成版本差报告');
+  const rows = [];
+  let failed = 0, licenseChanged = 0;
+
+  for (const lib of LIBRARIES) {
+    const npmName = NPM_NAME[lib.id] || lib.id;
+    let latest = null;
+    try {
+      latest = await fetchLatestMeta(npmName);
+    } catch (err) {
+      failed++;
+      rows.push({ pkg: npmName, locked: lib.version, latest: 'n/a', gap: 'n/a', license: lib.license, state: '网络不可达：' + (err && err.message ? err.message : String(err)) });
+      continue;
+    }
+    const gap = gapLabel(lib.version, latest.version);
+    const changed = Boolean(latest.license) && latest.license !== lib.license;
+    if (changed) licenseChanged++;
+    rows.push({
+      pkg: npmName,
+      locked: lib.version,
+      latest: latest.version,
+      gap,
+      license: changed ? `${lib.license} → ${latest.license}` : lib.license,
+      state: gap === '已是最新' ? '最新' : (gap.startsWith('跨 major') || gap.startsWith('版本号') ? '需人工评估' : '落后'),
+    });
+  }
+
+  console.log('[fetch-vendor] 版本差报告（只读；不下载、不改写 vendor/、vendor-lock.json、VENDORS.md）');
+  console.log('| 包 | 锁定版本 | latest | 落后 | 许可 | 状态 |');
+  console.log('|---|---|---|---|---|---|');
+  for (const r of rows) console.log(`| ${r.pkg} | ${r.locked} | ${r.latest} | ${r.gap} | ${r.license} | ${r.state} |`);
+
+  if (licenseChanged) {
+    console.error(`[fetch-vendor] 有 ${licenseChanged} 个库的上游许可与锁定值不一致，须人工复核后再升级。`);
+    process.exitCode = 1;
+  }
+  if (failed) {
+    console.error(`[fetch-vendor] 有 ${failed} 个库查询失败（网络不可达/响应异常），报告不完整，不作为通过。`);
+    process.exitCode = 1;
+  }
+  if (!process.exitCode) console.log('[fetch-vendor] 报告完成：许可无变化，锁定值与上游 latest 均已取到。');
+}
+
 /* ── 主流程 ────────────────────────────────────────────────────────────── */
 async function main() {
+  if (REPORT_OUTDATED) { await reportOutdated(); return; }
   if (!existsSync(VENDOR)) mkdirSync(VENDOR, { recursive: true });
 
   let lock = null;

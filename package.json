@@ -15,6 +15,7 @@
     "check:i18n": "node --test work/i18n.test.mjs",
     "check:orbit": "node --test work/check-orbit.test.mjs",
     "check:vendor": "node work/fetch-vendor.mjs --check",
+    "check:vendor:outdated": "node work/fetch-vendor.mjs --report-outdated",
     "validate": "node work/check-locales.mjs && node work/check-html.mjs",
     "check:offline": "node work/check-offline.mjs",
     "check:backend": "node --test work/check-backend.mjs",

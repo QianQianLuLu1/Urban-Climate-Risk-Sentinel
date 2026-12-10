@@ -165,7 +165,16 @@ Edge 侧未捆绑 SDG 快照，`climate` 的 `sdg` 路由返回 `snapshot_missin
 | `work/fetch-vendor.mjs` | 本地依赖下载与 SHA-256 基线维护 |
 | `work/fetch-planet-textures.mjs` | 日地视角写实行星贴图下载与 `--check` 校验（零依赖）；素材放 `assets/planets/` 而非 `vendor/`，因为 `fetch-vendor --check` 对 `vendor/` 做全目录孤儿检测 |
 | `work/check-orbit.test.mjs` | 日地视角纯逻辑核心的 `node:test` 单测；不替代浏览器验收 |
+| `work/fetch-vendor.mjs` | 按锁定版本落地 vendor、逐文件 SHA-256 基线（`--check` 零网络复核）、`--report-outdated` 只读版本差报告 |
 | `work/pack.mjs` | 打包边界、疑似密钥、体积与 CRC 检查；不代替人工审查 |
+
+## vendor 升级闸门
+
+`npm run check:vendor:outdated` 是只读的版本差报告（查各库 registry 的 `latest` 版本与许可），**输出报告，不改版本、不改 lock、不下载**。判据：
+
+- 只看版本号不构成升级依据；许可字段一旦与锁定值不同（例如上游从 MIT 改成 BSD-3-Clause），该命令以非 0 退出，必须先人工复核许可与兼容性。
+- 网络不可达时逐库标 `n/a` 并整体非 0 退出，不静默通过。
+- 真正的升级动作是「改 `LIBRARIES` 版本 → `node work/fetch-vendor.mjs --force` → `npm run verify`」，一次只能升一个库，并在提交信息里写清版本差与许可变化。
 
 ## 依赖分层
 
