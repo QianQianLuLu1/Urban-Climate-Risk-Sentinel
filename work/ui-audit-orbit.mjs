@@ -20,8 +20,26 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.dirname(HERE);
+
+/* --help 先于依赖解析：无 playwright 的干净 clone 也要能看到用法（不因缺依赖报 MODULE_NOT_FOUND） */
+if (process.argv.slice(2).some((a) => a === '--help' || a === '-h')) {
+  console.log(`用法：node work/ui-audit-orbit.mjs --target=all|preview|main [--port=8791] [--headed]
+                                  [--art=ui-audit-artifacts-orbit] [--out=ui-audit-results-orbit.json] [--only=O-01,O-03]
+依赖：cd work/gui && npm ci && npx playwright install chromium（仅 GUI 验收，不进 npm start / npm run verify）
+产物：work/<art>/cells/<case>/*.png、work/<out>`);
+  process.exit(0);
+}
+
 const require = createRequire(path.join(ROOT, 'work', 'gui', 'package.json'));
-const { chromium } = require('playwright');
+let chromium;
+try {
+  ({ chromium } = require('playwright'));
+} catch (err) {
+  console.error('[ui-audit-orbit] 缺少 GUI 验收依赖 playwright（' + err.code + '）。请先一次性安装：\n'
+    + '  cd work/gui && npm ci && npx playwright install chromium\n'
+    + '根 package.json 保持零依赖；该安装不进 npm start / npm run verify。');
+  process.exit(2);
+}
 
 const argv = process.argv.slice(2);
 const fileOpt = (name, def) => {

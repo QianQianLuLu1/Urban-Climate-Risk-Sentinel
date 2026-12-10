@@ -101,4 +101,13 @@ npm run check:offline
 node work/build-standalone.mjs --check
 ```
 
+需要浏览器 GUI 验收时（开发期工具，一次性安装）：
+
+```bash
+cd work/gui && npm ci && npx playwright install chromium && cd ../..
+node work/gui-check.mjs --target=main --grep "M-14"
+```
+
+该安装只服务 `work/gui-check.mjs`、`work/ui-audit.mjs`、`work/ui-audit-orbit.mjs` 三个 runner，不进 `npm start`、不进 `npm run verify`，根 `package.json` 仍为零依赖；playwright 要求 Node ≥ 20，主程序仍只需 Node ≥ 18。三个 runner 都支持 `--help` 查看参数。
+
 `npm run validate` 执行 `check-locales + check-html`，不是全量 Markdown 链接检查。测试数量和产物大小以命令实际输出为准。

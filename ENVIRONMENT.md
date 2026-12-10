@@ -6,8 +6,8 @@
 
 - 应用根目录就是本文件所在目录。
 - 当前目录是 Git 仓库：分支 `master`，远端 `origin` 指向 GitHub 上的 `Urban-Climate-Risk-Sentinel`，`.gitignore` 已受跟踪。没有 `supabase/config.toml` 等 Supabase 本地配置文件，也未建立 `.gitattributes`；提交数与 tracked 文件数以 `git log`、`git ls-files` 输出为准。
-- `package.json` 没有 npm `dependencies` 或 `devDependencies`，当前没有 lockfile；运行与现有脚本无需 `npm install`。
-- 当前没有 `work/gui/`。`work/gui-check.mjs` 是开发期浏览器检查入口，但本项目未附带 Playwright 运行依赖或可复核的 GUI 基线，不能据其存在宣称已完成浏览器验收。
+- `package.json` 没有 npm `dependencies` 或 `devDependencies`，根目录没有 lockfile；运行与现有脚本无需 `npm install`。
+- GUI 验收依赖单独装：`work/gui/package.json` + `work/gui/package-lock.json` 只声明 playwright（Apache-2.0，精确版本，要求 Node ≥ 20）。一次性安装 `cd work/gui && npm ci && npx playwright install chromium`；该依赖不参与 `npm start`、`npm run verify`，也不抬高主程序的 Node ≥ 18 基线。未安装时三个 runner 给出安装指引并以退出码 2 结束，不再裸抛 `MODULE_NOT_FOUND`。
 - 当前未部署公网服务。本地服务器只监听 `127.0.0.1`，不监听所有网卡。
 
 | 项目 | 当前要求或边界 |
@@ -130,7 +130,7 @@ Windows 可双击 `start.bat`，macOS / Linux 可执行 `./start.sh`。启动脚
 
 ## 6. 依赖与本地运行时
 
-项目没有 npm 安装依赖。第三方浏览器运行时已放在 `vendor/`，版本与 SHA-256 基线见 `vendor/vendor-lock.json` 和 `vendor/VENDORS.md`。
+项目运行本身没有 npm 安装依赖（根 `package.json` 依赖字段为空）。第三方浏览器运行时已放在 `vendor/`，版本与 SHA-256 基线见 `vendor/vendor-lock.json` 和 `vendor/VENDORS.md`。唯一的 npm 依赖在 `work/gui/`（GUI 验收用 playwright，独立 package.json + lockfile），不参与运行链路。
 
 | 依赖 | 当前版本 | 本地路径 | 许可 |
 |---|---:|---|---|

@@ -15,7 +15,8 @@
      work/gui-artifacts/ppt/ + INDEX.md    PPT 素材精选（标注页码用途）
      work/gui-baseline.json                回归基线（本次通过用例 id）
      work/gui-manual-checklist.md          手工验收兜底清单
-   依赖：playwright（仅装在 work/gui/，独立 package.json；根 package.json 保持零依赖）
+   依赖：playwright（仅装在 work/gui/，独立 package.json + package-lock.json；根 package.json 保持零依赖）
+         一次性安装：cd work/gui && npm ci && npx playwright install chromium（不进 npm start / npm run verify）
    运行：
      node work/gui-check.mjs --target=all|main|offline|preview [--grep M-013] [--headed] [--port 8787]
    纪律：失败即报告（不改被测代码、不放宽断言）；需密钥/环境受限用例显式 skip 并写原因。
@@ -33,9 +34,28 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));            // work/
 const ROOT = path.dirname(HERE);                                      // 仓库根
+
+/* --help 先于依赖解析：无 playwright 的干净 clone 也要能看到用法（不因缺依赖报 MODULE_NOT_FOUND） */
+if (process.argv.slice(2).some((a) => a === '--help' || a === '-h')) {
+  console.log(`用法：node work/gui-check.mjs --target=all|main|offline|preview [--grep <用例 id 正则>]
+                              [--headed] [--port 8787] [--offline-port 8892]
+依赖：cd work/gui && npm ci && npx playwright install chromium（仅 GUI 验收，不进 npm start / npm run verify）
+产物：work/gui-results.json、work/gui-report-*.md、work/gui-artifacts/`);
+  process.exit(0);
+}
+
 const require = createRequire(path.join(ROOT, 'work', 'gui', 'package.json'));
-const { chromium } = require('playwright');
-const PW_VERSION = require('playwright/package.json').version;
+let chromium;
+let PW_VERSION;
+try {
+  ({ chromium } = require('playwright'));
+  PW_VERSION = require('playwright/package.json').version;
+} catch (err) {
+  console.error('[gui-check] 缺少 GUI 验收依赖 playwright（' + err.code + '）。请先一次性安装：\n'
+    + '  cd work/gui && npm ci && npx playwright install chromium\n'
+    + '根 package.json 保持零依赖；该安装不进 npm start / npm run verify。');
+  process.exit(2);
+}
 
 /* ---------------------------- CLI（支持 --flag v 与 --flag=v 两种形式） ---------------------------- */
 const argv = process.argv.slice(2);

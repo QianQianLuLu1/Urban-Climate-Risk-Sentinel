@@ -6,7 +6,8 @@
 
 单页交互式三维地球展厅，提供八城天气与汇率、全球首都浏览、日地视角、上帝视角（GE）和气候智能体（MA）。主版本为 `index.html` 单文件前端（内联 CSS 与 JavaScript），由 `serve.mjs` 提供静态托管和 API 代理；天气、汇率、气候风险、LLM 四组核心同时供 Node 与 Supabase Edge Function 使用。
 
-- 前端无框架、无 npm 运行时依赖；开发脚本见 `package.json`。
+- 前端无框架、无 npm 运行时依赖；开发脚本见 `package.json`。根 `package.json` 的 `dependencies`/`devDependencies` 恒为空，`node serve.mjs` 在任何干净 clone 上都不需要 `npm install`。
+- 唯一例外是 `work/gui/`：三个 GUI runner 早已 `createRequire` 依赖 playwright，现补上独立 `package.json` + `package-lock.json`（Apache-2.0，精确版本）。一次性安装 `cd work/gui && npm ci && npx playwright install chromium`，该命令不进 `npm start`、不进 `npm run verify`。
 - Three.js 0.185.0、Cesium 1.124.0、satellite.js 6.0.2、pbf 3.3.0、i18next 27.2.7 以本地 `vendor/` 为主路径；供应链基线见 `vendor/vendor-lock.json` 与 `vendor/VENDORS.md`。
 - 六语资源为 `src/locales/{ar,zh,en,fr,ru,es}.json`；`resources.generated.js` 由 `work/build-locales.mjs` 生成，不手工编辑。
 - 城市与边界数据内联于 `index.html` 的 `data-cities`、`data-capitals`、`data-geo`；冻结样例与 SDG 快照分别位于 `data/samples/`、`data/climate/`。

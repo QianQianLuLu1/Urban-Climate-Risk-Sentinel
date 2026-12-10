@@ -17,9 +17,28 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.dirname(HERE);
+
+/* --help 先于依赖解析：无 playwright 的干净 clone 也要能看到用法（不因缺依赖报 MODULE_NOT_FOUND） */
+if (process.argv.slice(2).some((a) => a === '--help' || a === '-h')) {
+  console.log(`用法：node work/ui-audit.mjs --target=all|main|preview [--cells=all|core|UA-C03,UA-C08]
+                             [--states=home,list] [--headed] [--port 8787] [--offline-port 8892]
+依赖：cd work/gui && npm ci && npx playwright install chromium（仅 GUI 验收，不进 npm start / npm run verify）
+产物：work/ui-audit-results.json、work/ui-audit-artifacts/、work/ui-audit-report-data.md`);
+  process.exit(0);
+}
+
 const require = createRequire(path.join(ROOT, 'work', 'gui', 'package.json'));
-const { chromium } = require('playwright');
-const PW_VERSION = require('playwright/package.json').version;
+let chromium;
+let PW_VERSION;
+try {
+  ({ chromium } = require('playwright'));
+  PW_VERSION = require('playwright/package.json').version;
+} catch (err) {
+  console.error('[ui-audit] 缺少 GUI 验收依赖 playwright（' + err.code + '）。请先一次性安装：\n'
+    + '  cd work/gui && npm ci && npx playwright install chromium\n'
+    + '根 package.json 保持零依赖；该安装不进 npm start / npm run verify。');
+  process.exit(2);
+}
 
 /* ---------------------------- CLI ---------------------------- */
 const argv = process.argv.slice(2);
@@ -57,7 +76,8 @@ const RESULTS = path.join(ROOT, 'work', fileOpt('out', 'ui-audit-results.json'))
 const REPORT_DATA = path.join(ROOT, 'work', fileOpt('report', 'ui-audit-report-data.md'));
 
 if (!fs.existsSync(path.join(ROOT, 'work', 'gui', 'node_modules', 'playwright'))) {
-  console.error('缺少 work/gui/node_modules/playwright，请先 cd work/gui && npm install'); process.exit(2);
+  console.error('缺少 work/gui/node_modules/playwright。请先一次性安装：\n'
+    + '  cd work/gui && npm ci && npx playwright install chromium'); process.exit(2);
 }
 if (!fs.existsSync(PREVIEW_FILE)) { console.error('缺少离线预览产物：' + PREVIEW_FILE); process.exit(2); }
 

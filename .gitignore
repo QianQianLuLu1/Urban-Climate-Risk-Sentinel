@@ -23,6 +23,12 @@ Thumbs.db
 # 本地生成的审计截图（非源码）
 work/ui-audit-*/
 gui-test-screenshots/
+# work/gui-check.mjs 的运行产物（每轮重建，非源码）
+work/gui-artifacts/
+work/gui-results.json
+work/gui-baseline.json
+work/gui-report-*.md
+work/gui-manual-checklist.md
 
 # 预防性依赖目录
 node_modules/

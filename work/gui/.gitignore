@@ -1,0 +1,2 @@
+# GUI 验收依赖（playwright 的 node_modules 由根 .gitignore 忽略，此处再声明一次以便单独提交本目录）
+node_modules/
