@@ -25,6 +25,6 @@
     "sample:data": "node work/build-sample-data.mjs",
     "build:preview": "node work/check-locales.mjs && node work/build-standalone.mjs",
     "pack": "node work/check-locales.mjs && node work/pack.mjs",
-    "verify": "node work/check-locales.mjs && node work/check-html.mjs && node --test work/check-orbit.test.mjs && node --test work/i18n.test.mjs && node --test work/check-backend.mjs && node work/check-climate.mjs --no-integration && node work/check-llm.mjs --no-integration && node --test work/check-pack.mjs && node work/check-offline.mjs && node work/fetch-vendor.mjs --check"
+    "verify": "node work/check-locales.mjs && node work/check-html.mjs && node --test work/check-orbit.test.mjs && node --test work/i18n.test.mjs && node --test work/check-backend.mjs && node work/check-climate.mjs --no-integration && node work/check-llm.mjs --no-integration && node --test work/check-pack.mjs && node --test work/async-utils.test.mjs && node work/check-offline.mjs && node work/fetch-vendor.mjs --check"
   }
 }

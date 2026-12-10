@@ -14,6 +14,7 @@ import { handleRates } from './supabase/functions/rates/core.mjs';
 import { handleClimateRoute, createClimateContext } from './supabase/functions/climate/core.mjs';
 import { handleLlmRoute } from './supabase/functions/llm/core.mjs';
 import { createSampleReplay } from './supabase/functions/shared/samples.mjs';
+import { createTtlCache, createSerialQueue } from './supabase/functions/shared/async-utils.mjs';
 
 const ROOT = fileURLToPath(new URL('.', import.meta.url));
 
@@ -177,11 +178,11 @@ const MIME = {
    上游 host 为硬编码 https 常量，group/坐标经白名单与数值校验，无用户可控 host。 */
 
 /* 卫星 TLE 代理：6h 内存缓存 + 单飞刷新 + 失败回 stale（移植 celestrakProxy）
-   starlink 组约 8000+ 颗（~1.5MB），前端默认不选装（面板"星链"开关按需加载） */
+   starlink 组约 8000+ 颗（~1.5MB），前端默认不选装（面板"星链"开关按需加载）
+   缓存/单飞/stale 由 shared/async-utils 统一实现；staleFactor 取 Infinity 保留「旧 TLE 好过空图层」原语义 */
 const TLE_GROUPS = new Set(['stations', 'visual', 'gps-ops', 'glo-ops', 'galileo', 'geo', 'starlink']);
 const TLE_TTL_MS = 6 * 3600_000;
-const tleCache = new Map();    // group -> { at, body }
-const tleInflight = new Map(); // group -> Promise<{at, body}|null>
+const tleCache = createTtlCache({ ttl: TLE_TTL_MS, staleFactor: Infinity });
 
 function celestrakTleUrl(group) {
   /* 同源项目 src/data/spaceProviderRequests.js 的 celestrakTleUrl */
@@ -212,27 +213,21 @@ async function handleCelestrak(group, res) {
   };
   if (!TLE_GROUPS.has(group)) { send(400, 'invalid group', 'ERROR'); return; }
   try {
-    const hit = tleCache.get(modeCacheKey(group));
-    if (hit && Date.now() - hit.at < TLE_TTL_MS) { send(200, hit.body, 'HIT'); return; }
-    /* 过期或缺失 → 单飞刷新；上游失败时回退最近一份旧数据（旧 TLE 好过空图层） */
-    if (!tleInflight.has(modeCacheKey(group))) {
-      tleInflight.set(modeCacheKey(group), fetchTle(group)
-        .then((fresh) => { tleCache.set(modeCacheKey(group), fresh); return fresh; })
-        .catch(() => null)
-        .finally(() => tleInflight.delete(modeCacheKey(group))));
-    }
-    const fresh = await tleInflight.get(modeCacheKey(group));
-    if (fresh) send(200, fresh.body, 'MISS');
-    else if (hit) send(200, hit.body, 'STALE-ERROR');
-    else send(502, 'celestrak fetch failed and no cache available', 'NONE');
-  } catch { send(500, 'celestrak proxy error', 'ERROR'); }
+    /* 模式分区在调用侧完成（sample:/live: 前缀），共享模块本身不感知 online/offline */
+    const r = await tleCache.get(modeCacheKey(group), () => fetchTle(group));
+    send(200, r.data.body, r.cache);
+  } catch (err) {
+    if (err && err.code === 'UPSTREAM_UNAVAILABLE') send(502, 'celestrak fetch failed and no cache available', 'NONE');
+    else send(500, 'celestrak proxy error', 'ERROR');
+  }
 }
 
 /* 火箭发射代理：Launch Library 2 即将发射（15min 缓存 + 单飞 + 失败回 stale）。
-   服务端裁剪为渲染所需字段（原始响应 ~11.5KB/条），pad 坐标缺失的条目丢弃 */
+   服务端裁剪为渲染所需字段（原始响应 ~11.5KB/条），pad 坐标缺失的条目丢弃
+   live:/sample: 分区由 modeCacheKey() 在调用侧完成，不再按模式各持一份缓存状态 */
 const LL2_TTL_MS = 15 * 60_000;
 const LL2_STALE_MS = 2 * LL2_TTL_MS;
-const ll2State = { live: { cache: null, inflight: null }, sample: { cache: null, inflight: null } };
+const ll2Cache = createTtlCache({ ttl: LL2_TTL_MS, staleFactor: LL2_STALE_MS / LL2_TTL_MS });
 
 function slimLaunch(l) {
   if (!l || typeof l !== 'object' || Array.isArray(l)) return null;
@@ -274,27 +269,22 @@ async function fetchLaunches() {
 }
 
 async function handleLaunches(res) {
-  const state = ll2State[requestMode()];
   const send = (status, body, cache) => {
     if (res.headersSent) return;
     res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8', 'x-launches-cache': cache });
     res.end(body);
   };
   try {
-    if (state.cache && Date.now() - state.cache.at < LL2_TTL_MS) { send(200, state.cache.body, 'HIT'); return; }
-    if (!state.inflight) {
-      state.inflight = fetchLaunches()
-        .then((fresh) => { state.cache = fresh; return fresh; })
-        .catch(() => null)
-        .finally(() => { state.inflight = null; });
-    }
-    const fresh = await state.inflight;
-    if (fresh) send(200, fresh.body, 'MISS');
-    else if (state.cache && Date.now() - state.cache.at <= LL2_STALE_MS) {
-      const stale = { ...JSON.parse(state.cache.body), stale: true };
-      send(200, JSON.stringify(stale), 'STALE-ERROR');
-    } else send(502, JSON.stringify({ error: 'launches fetch failed' }), 'NONE');
-  } catch { send(500, JSON.stringify({ error: 'launches proxy error' }), 'ERROR'); }
+    const r = await ll2Cache.get(modeCacheKey('launches'), () => fetchLaunches());
+    /* stale 回退：旧响应保留原字段，只补 stale:true 让前端显示"降级" */
+    const body = r.cache === 'STALE-ERROR'
+      ? JSON.stringify({ ...JSON.parse(r.data.body), stale: true })
+      : r.data.body;
+    send(200, body, r.cache);
+  } catch (err) {
+    if (err && err.code === 'UPSTREAM_UNAVAILABLE') send(502, JSON.stringify({ error: 'launches fetch failed' }), 'NONE');
+    else send(500, JSON.stringify({ error: 'launches proxy error' }), 'ERROR');
+  }
 }
 
 /* 气旋代理：NOAA NHC CurrentStorms.json（5min 缓存 + 单飞 + stale）。
@@ -623,21 +613,10 @@ async function handleFirePerimeters(url, res) {
 const ROUTE_TTL_MS = 10 * 60_000;
 const ROUTE_MIN_INTERVAL_MS = 1050;
 const ROUTE_KINDS = { car: 'routed-car', bike: 'routed-bike', foot: 'routed-foot' };
-const routeCache = new Map();    // kind:from;to -> { at, body }
-const routeInflight = new Map();
-let routeLastFetchAt = 0;
-let routeQueue = Promise.resolve();
-
-function enqueueRoute(task) {
-  const run = routeQueue.then(async () => {
-    const wait = ROUTE_MIN_INTERVAL_MS - (Date.now() - routeLastFetchAt);
-    if (wait > 0) await new Promise((r) => setTimeout(r, wait));
-    routeLastFetchAt = Date.now();
-    return task();
-  });
-  routeQueue = run.then(() => null, () => null);
-  return run;
-}
+/* 10min 缓存 + 单飞由 shared/async-utils 统一实现；旧路线不设 stale 上限（staleFactor=Infinity） */
+const routeCache = createTtlCache({ ttl: ROUTE_TTL_MS, staleFactor: Infinity });
+/* FOSSGIS ≤1 req/s：全局串行 + 最小间隔节流，单任务抛错不阻断队列 */
+const routeQueue = createSerialQueue({ minIntervalMs: ROUTE_MIN_INTERVAL_MS });
 
 async function fetchRoute(kind, from, to) {
   const url = `https://routing.openstreetmap.de/${ROUTE_KINDS[kind]}/route/v1/driving/`
@@ -688,19 +667,12 @@ async function handleRoute(url, res) {
   }
   const key = kind + ':' + from.lon.toFixed(4) + ',' + from.lat.toFixed(4) + ';' + to.lon.toFixed(4) + ',' + to.lat.toFixed(4);
   try {
-    const hit = routeCache.get(modeCacheKey(key));
-    if (hit && Date.now() - hit.at < ROUTE_TTL_MS) { send(200, hit.body, 'HIT'); return; }
-    if (!routeInflight.has(modeCacheKey(key))) {
-      routeInflight.set(modeCacheKey(key), enqueueRoute(() => fetchRoute(kind, from, to))
-        .then((fresh) => { routeCache.set(modeCacheKey(key), fresh); return fresh; })
-        .catch(() => null)
-        .finally(() => routeInflight.delete(modeCacheKey(key))));
-    }
-    const fresh = await routeInflight.get(modeCacheKey(key));
-    if (fresh) send(200, fresh.body, 'MISS');
-    else if (hit) send(200, hit.body, 'STALE-ERROR');
-    else send(502, JSON.stringify({ error: 'route fetch failed' }), 'NONE');
-  } catch { send(500, JSON.stringify({ error: 'route proxy error' }), 'ERROR'); }
+    const r = await routeCache.get(modeCacheKey(key), () => routeQueue.add(() => fetchRoute(kind, from, to)));
+    send(200, r.data.body, r.cache);
+  } catch (err) {
+    if (err && err.code === 'UPSTREAM_UNAVAILABLE') send(502, JSON.stringify({ error: 'route fetch failed' }), 'NONE');
+    else send(500, JSON.stringify({ error: 'route proxy error' }), 'ERROR');
+  }
 }
 
 /* ── 上帝视角五轮代理：公共交通 GTFS-RT / 共享单车 GBFS ──────────────────────
