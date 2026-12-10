@@ -1,6 +1,7 @@
 {
   "name": "earth-showroom",
   "version": "0.0.1",
+  "license": "MIT",
   "private": true,
   "description": "城市气候风险哨兵 · 世界城市地球展厅",
   "type": "module",

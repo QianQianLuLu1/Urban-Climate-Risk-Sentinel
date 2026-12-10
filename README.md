@@ -165,8 +165,20 @@ node work/pack.mjs --dry-run
 
 文件清单、原始体积和压缩后大小以该命令输出为准。打包器会检查必需文件、疑似密钥、体积上限与 ZIP CRC，但这些检查不能替代人工复核。正式 `npm run pack` 会写出压缩包：`.git/`、`node_modules/`、环境文件（保留 `.env.example`）与本地 Agent 状态目录（`.mimosa/`、`.qoder/`、`.zcode/`）由排除规则自动跳过，但日志、PDF/PPTX 和 `work/ui-audit-*` 一类审计目录不在其中，执行前必须人工审查完整清单；未完成复核前只运行 `--dry-run`。
 
+## 许可证
+
+本项目自有代码与文档采用 [MIT 许可证](LICENSE)（版权人：宋博睿）授权，允许使用、复制、修改、合并、发布、分发、再许可与销售，条件是保留版权声明与许可声明。
+
+以下内容不在本项目 MIT 授权范围内，须分别遵循各自条款：
+
+- `vendor/` 下的第三方库（Three.js、Cesium、satellite.js、pbf、i18next、auto-animate）及其随附 `LICENSE`；从 `gods-eye-view` 移植的代码段仍受其上游 MIT 约束并保留署名注释。
+- 数据源与素材：逐源许可与屏显归因见 [DATA_SOURCES.md](DATA_SOURCES.md) 与 [LICENSE-NOTES.md](LICENSE-NOTES.md)，例如 Open-Meteo（CC BY 4.0）、OpenStreetMap 派生数据（ODbL 1.0）、Solar System Scope 行星贴图（CC BY 4.0）。
+
+上述第三方义务不因本项目选择 MIT 而改变；去除或改写第三方署名不视为 MIT 授权所允许的行为。
+
 ## 文档索引
 
+- [LICENSE](LICENSE)：本项目自有代码的 MIT 许可证正文。
 - [QUICKSTART.md](QUICKSTART.md)：主版本、`file://` 预览、HTTP 预览、设置与故障。
 - [ENVIRONMENT.md](ENVIRONMENT.md)：环境变量、端口、接口、依赖、数据目录和部署边界。
 - [AGENTS.md](AGENTS.md)：工程架构与开发约定。

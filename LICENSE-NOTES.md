@@ -1,6 +1,6 @@
 # LICENSE-NOTES.md — 当前依赖许可、归因与能力边界
 
-本文记录当前项目的代码依赖、数据归因和已移除能力，用于代码审查、发布与后续接入判断。逐源 URL、许可口径和归因文案以 [DATA_SOURCES.md](DATA_SOURCES.md) 为准；底图边界口径与人工复核边界见 [MAP-COMPLIANCE-NOTES.md](MAP-COMPLIANCE-NOTES.md)。本文不替代上游许可证或服务条款，也不把技术断言表述为法律结论。
+本文记录当前项目的代码依赖、数据归因和已移除能力，用于代码审查、发布与后续接入判断。本项目自有代码的授权见根目录 [LICENSE](LICENSE)（MIT）；本文只讨论第三方依赖、数据的许可与归因，不构成对自有代码授权范围的补充或限制。逐源 URL、许可口径和归因文案以 [DATA_SOURCES.md](DATA_SOURCES.md) 为准；底图边界口径与人工复核边界见 [MAP-COMPLIANCE-NOTES.md](MAP-COMPLIANCE-NOTES.md)。本文不替代上游许可证或服务条款，也不把技术断言表述为法律结论。
 
 ## 一、当前代码依赖
 
