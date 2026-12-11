@@ -142,6 +142,8 @@ Windows 可双击 `start.bat`，macOS / Linux 可执行 `./start.sh`。启动脚
 
 主版本以本地依赖为主路径；部分既有库在同版本 CDN 镜像中保留加载失败回退，i18next 仅从本地 UMD 加载。预览版内联所需 Three.js WebGL 构建并禁用 CDN 回退。
 
+日地视角的写实行星贴图不属于第三方代码依赖：8 个贴图文件与 `planet-textures-lock.json` 落在 `assets/planets/`，由 `work/fetch-planet-textures.mjs` 落地并通过 `--check` 做零网络 SHA-256 复核，因此不放进 `vendor/`（`fetch-vendor --check` 会对 `vendor/` 做全目录孤儿检测）。
+
 ```bash
 npm run check:vendor
 node work/fetch-vendor.mjs --check
@@ -159,6 +161,7 @@ node work/fetch-vendor.mjs --check
 | `data/samples/manifest.json` | 冻结样例清单与采集时间 |
 | `data/samples/upstream/` | 按上游格式保存的冻结响应 |
 | `data/climate/sdg-indicators-v1.json` | 本地版本化 SDG 指标快照 |
+| `assets/planets/` | 日地视角写实行星贴图 8 件 + `planet-textures-lock.json`（SHA-256 基线，构建期落地） |
 | `offline-preview/城市气候风险哨兵-离线预览.html` | 单 HTML 预览生成产物 |
 | `offline-preview/README.md` | 预览目录生成说明 |
 
@@ -243,6 +246,7 @@ supabase functions deploy llm --project-ref <project-ref>
 - [QUICKSTART.md](QUICKSTART.md)：五分钟操作指南。
 - [ENVIRONMENT.md](ENVIRONMENT.md)：本文。
 - [AGENTS.md](AGENTS.md)：工程架构与开发约定。
+- [SELF-OWNED.md](SELF-OWNED.md)：保留自研清单与更换开源实现的判据。
 - [SECURITY.md](SECURITY.md)：安全与密钥边界。
 - [DATA_SOURCES.md](DATA_SOURCES.md)：数据源与归因。
 - [LICENSE-NOTES.md](LICENSE-NOTES.md)：许可与资产变更。
@@ -255,4 +259,4 @@ supabase functions deploy llm --project-ref <project-ref>
 node work/pack.mjs --dry-run
 ```
 
-文件清单和压缩大小以命令输出为准。正式 `npm run pack` 会生成 ZIP：环境文件（保留 `.env.example`）、`.git/`、`node_modules/` 与本地 Agent 状态目录（`.mimosa/`、`.qoder/`、`.zcode/`）已被排除规则跳过，但日志、PDF/PPTX 与 `work/ui-audit-*` 一类审计目录不在排除范围，执行前必须人工审查完整清单。打包器的必需文件、疑似密钥、体积和 CRC 检查不能替代人工复核；复核完成前不要执行正式打包。
+文件清单和压缩大小以命令输出为准。正式 `npm run pack` 会生成 ZIP：环境文件（保留 `.env.example`）、`.git/`、`node_modules/` 与本地 Agent 状态目录（`.mimosa/`、`.qoder/`、`.zcode/`）已被排除规则跳过，但日志、PDF/PPTX 与 `work/ui-audit-*` 一类审计目录不在排除范围，正式打包前先跑一次 `--dry-run` 审阅完整清单；打包器的必需文件、疑似密钥、体积和 CRC 检查不能替代人工复核。

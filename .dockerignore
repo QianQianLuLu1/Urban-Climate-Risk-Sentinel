@@ -20,6 +20,8 @@ ENVIRONMENT.md
 SECURITY.md
 LICENSE-NOTES.md
 DATA_SOURCES.md
+SELF-OWNED.md
+MAP-COMPLIANCE-NOTES.md
 *.log
 Dockerfile
 docker-compose.yaml

@@ -32,7 +32,7 @@
 
 ## 快速开始
 
-要求 Node.js ≥ 18。项目没有 npm `dependencies`、`devDependencies` 或 lockfile，运行与现有工具脚本无需执行 `npm install`。
+要求 Node.js ≥ 18。根 `package.json` 没有 `dependencies`、`devDependencies` 或 lockfile，主版本与全部检查脚本无需执行 `npm install`。唯一例外是 `work/gui/` 的浏览器验收 runner：一次性执行 `cd work/gui && npm ci && npx playwright install chromium`（playwright 要求 Node ≥ 20，不抬高主程序的 Node ≥ 18 基线，也不进入 `npm start` 与 `npm run verify`）。
 
 ```bash
 # 在主版本根目录执行
@@ -90,8 +90,9 @@ http://localhost:8787/offline-preview/城市气候风险哨兵-离线预览.html
 | 界面动效 | 开 / 关 |
 | 玻璃质感 | 开 / 关；不支持 `backdrop-filter` 时锁定 |
 | 浅色模式 | 开 / 关 |
+| 写实行星贴图 | 开 / 关；主版本日地视角使用，素材取自 `assets/planets/`，离线预览版不内置 |
 
-设置存储使用物理 `localStorage` 的 `earth.*` 前缀，例如 `earth.res`、`earth.fps`、`earth.atmo`、`earth.term`、`earth.sun`、`earth.godseye`、`earth.anims`、`earth.glass`、`earth.light`；语言选择使用 `earth.lang`。上帝视角与智能体另有会话与偏好键，同样带 `earth.` 前缀：`earth.ge_style`、`earth.ge_starlink`、`earth.ge_radar_alpha`、`earth.ge_imagery_date`、`earth.ge_route_kind`、`earth.ge_cockpit`、`earth.ge_detect`、`earth.ge_tour`、`earth.ma_provider`、`earth.ma_tts`，以及承载研判档案的 `earth.ma_profiles`。隐私模式或存储配额异常时静默跳过持久化。清除站点数据可重置设置、分享用图层状态与研判档案。
+设置存储使用物理 `localStorage` 的 `earth.*` 前缀，例如 `earth.res`、`earth.fps`、`earth.atmo`、`earth.term`、`earth.sun`、`earth.godseye`、`earth.anims`、`earth.glass`、`earth.light`、`earth.ptex`；语言选择使用 `earth.lang`。上帝视角与智能体另有会话与偏好键，同样带 `earth.` 前缀：`earth.ge_style`、`earth.ge_starlink`、`earth.ge_radar_alpha`、`earth.ge_imagery_date`、`earth.ge_route_kind`、`earth.ge_cockpit`、`earth.ge_detect`、`earth.ge_tour`、`earth.ma_provider`、`earth.ma_tts`，以及承载研判档案的 `earth.ma_profiles`。隐私模式或存储配额异常时静默跳过持久化。清除站点数据可重置设置、分享用图层状态与研判档案。
 
 ## 目录结构
 
@@ -108,37 +109,48 @@ http://localhost:8787/offline-preview/城市气候风险哨兵-离线预览.html
 ├── src/locales/                       六语 JSON 与 resources.generated.js
 ├── data/climate/                      SDG 指标快照
 ├── data/samples/                      冻结样例、manifest 与上游格式快照
+├── assets/planets/                    日地视角写实行星贴图与 SHA-256 基线
 ├── supabase/functions/                天气、汇率、气候、LLM 与共享核心
 ├── work/                              校验、构建、录制与打包工具
+├── work/gui/                          GUI 验收 runner 的 playwright 依赖与 lockfile
 ├── Dockerfile / docker-compose.yaml   可选容器构建示例
 ├── README.md                          项目入口
 ├── QUICKSTART.md                      五分钟上手
 ├── ENVIRONMENT.md                     环境、接口与部署边界
-├── AGENTS.md                           工程说明
+├── AGENTS.md                          工程说明
 ├── SECURITY.md                        密钥与安全边界
+├── SELF-OWNED.md                      保留自研清单与更换开源实现的判据
 ├── DATA_SOURCES.md                    数据源、许可与归因
 ├── LICENSE-NOTES.md                   第三方许可与资产变更记录
 └── MAP-COMPLIANCE-NOTES.md            底图地理数据说明
 ```
 
-当前目录是 Git 仓库：分支 `master`，远端 `origin` 指向 GitHub 上的 `Urban-Climate-Risk-Sentinel`，`.gitignore` 已受跟踪并忽略 `.env`、`*.log`、`work/ui-audit-*/`、本地 Agent 状态目录与 `node_modules/`。提交历史、tracked 范围与可恢复性一律以 `git log`、`git ls-files`、`git check-ignore` 的实际输出为准，不在本文固定。仍未建立 `.gitattributes`，当前也没有 Supabase 本地配置（`supabase/config.toml`）与 `work/gui/`。忽略规则不等于密钥保护已经完成，提交前仍需核对 `git status` 与 `git diff --staged`。
+当前目录是 Git 仓库：分支 `master`，远端 `origin` 指向 GitHub 上的 `Urban-Climate-Risk-Sentinel`，`.gitignore` 已受跟踪并忽略 `.env`、`*.log`、`work/ui-audit-*/`、本地 Agent 状态目录与 `node_modules/`。提交历史、tracked 范围与可恢复性一律以 `git log`、`git ls-files`、`git check-ignore` 的实际输出为准，不在本文固定。仍未建立 `.gitattributes`，当前也没有 Supabase 本地配置（`supabase/config.toml`）。忽略规则不等于密钥保护已经完成，提交前仍需核对 `git status` 与 `git diff --staged`。
 
 ## 验证与构建
 
 `package.json` 的 scripts 是当前命令权威：
 
 ```bash
-npm start                 # node serve.mjs
-npm run start:offline     # node serve.mjs --offline
-npm run validate          # check-locales + check-html
-npm run locales:check     # 六语键、占位符、引用与生成漂移
-npm run locales:build     # 确定性生成 resources.generated.js
-npm run check:i18n        # i18n 单元测试
-npm run check:vendor      # 本地依赖 SHA-256 与孤儿文件检查
-npm run check:offline     # 离线与预览运行时检查
-npm run check:backend     # 后端确定性回归
-npm run check:climate     # 不访问上游的气候单元检查
-npm run check:llm         # 不调用真实密钥的 LLM 单元检查
+npm start                   # node serve.mjs
+npm run start:offline       # node serve.mjs --offline
+npm run validate            # check-locales + check-html
+npm run verify              # 提交前唯一门禁：串行跑 11 段检查
+npm run locales:check       # 六语键、占位符、引用与生成漂移
+npm run locales:build       # 确定性生成 resources.generated.js
+npm run check:i18n          # i18n 单元测试
+npm run check:orbit         # 日地视角纯逻辑单测
+npm run check:vendor        # 本地依赖 SHA-256 与孤儿文件检查
+npm run check:vendor:outdated # 只读版本差报告：不改版本、不改 lock、不下载
+npm run check:offline       # 离线与预览运行时检查
+npm run check:backend       # 后端确定性回归
+npm run check:climate       # 不访问上游的气候单元检查
+npm run check:llm           # 不调用真实密钥的 LLM 单元检查
+npm run build:preview       # 检查六语资源并重建单 HTML 预览产物
+npm run pack                # 生成分发 ZIP（先跑 --dry-run 审阅清单）
+npm run fetch:vendor        # 重新落地依赖，需要网络
+npm run fetch:planets       # 下载日地视角写实贴图，需要网络
+npm run sample:data         # 重新录制冻结样例，需要网络
 ```
 
 其他常用检查：
@@ -163,7 +175,7 @@ node --test work/check-pack.mjs
 node work/pack.mjs --dry-run
 ```
 
-文件清单、原始体积和压缩后大小以该命令输出为准。打包器会检查必需文件、疑似密钥、体积上限与 ZIP CRC，但这些检查不能替代人工复核。正式 `npm run pack` 会写出压缩包：`.git/`、`node_modules/`、环境文件（保留 `.env.example`）与本地 Agent 状态目录（`.mimosa/`、`.qoder/`、`.zcode/`）由排除规则自动跳过，但日志、PDF/PPTX 和 `work/ui-audit-*` 一类审计目录不在其中，执行前必须人工审查完整清单；未完成复核前只运行 `--dry-run`。
+文件清单、原始体积和压缩后大小以该命令输出为准。打包器会检查必需文件、疑似密钥、体积上限与 ZIP CRC，但这些检查不能替代人工复核。正式 `npm run pack` 会写出压缩包：`.git/`、`node_modules/`、环境文件（保留 `.env.example`）与本地 Agent 状态目录（`.mimosa/`、`.qoder/`、`.zcode/`）由排除规则自动跳过，但日志、PDF/PPTX 和 `work/ui-audit-*` 一类审计目录不在其中，正式打包前先跑一次 `--dry-run` 审阅完整清单。
 
 ## 许可证
 
@@ -182,6 +194,7 @@ node work/pack.mjs --dry-run
 - [QUICKSTART.md](QUICKSTART.md)：主版本、`file://` 预览、HTTP 预览、设置与故障。
 - [ENVIRONMENT.md](ENVIRONMENT.md)：环境变量、端口、接口、依赖、数据目录和部署边界。
 - [AGENTS.md](AGENTS.md)：工程架构与开发约定。
+- [SELF-OWNED.md](SELF-OWNED.md)：保留自研清单、不可外迁判据与“该换就换”的反例。
 - [SECURITY.md](SECURITY.md)：密钥处理、本地服务与分发安全。
 - [DATA_SOURCES.md](DATA_SOURCES.md)：逐源数据、许可、归因和密钥模型。
 - [LICENSE-NOTES.md](LICENSE-NOTES.md)：第三方许可与资产变更记录。

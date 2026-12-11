@@ -7,7 +7,7 @@
 单页交互式三维地球展厅，提供八城天气与汇率、全球首都浏览、日地视角、上帝视角（GE）和气候智能体（MA）。主版本为 `index.html` 单文件前端（内联 CSS 与 JavaScript），由 `serve.mjs` 提供静态托管和 API 代理；天气、汇率、气候风险、LLM 四组核心同时供 Node 与 Supabase Edge Function 使用。
 
 - 前端无框架、无 npm 运行时依赖；开发脚本见 `package.json`。根 `package.json` 的 `dependencies`/`devDependencies` 恒为空，`node serve.mjs` 在任何干净 clone 上都不需要 `npm install`。
-- 唯一例外是 `work/gui/`：三个 GUI runner 早已 `createRequire` 依赖 playwright，现补上独立 `package.json` + `package-lock.json`（Apache-2.0，精确版本）。一次性安装 `cd work/gui && npm ci && npx playwright install chromium`，该命令不进 `npm start`、不进 `npm run verify`。
+- 唯一例外是 `work/gui/`：三个 GUI runner 经 `createRequire` 加载 playwright，该目录提供独立 `package.json` + `package-lock.json`（Apache-2.0，精确版本）。一次性安装 `cd work/gui && npm ci && npx playwright install chromium`，该命令不进 `npm start`、不进 `npm run verify`。
 - Three.js 0.185.0、Cesium 1.124.0、satellite.js 6.0.2、pbf 3.3.0、i18next 27.2.7 以本地 `vendor/` 为主路径；供应链基线见 `vendor/vendor-lock.json` 与 `vendor/VENDORS.md`。
 - 六语资源为 `src/locales/{ar,zh,en,fr,ru,es}.json`；`resources.generated.js` 由 `work/build-locales.mjs` 生成，不手工编辑。
 - 城市与边界数据内联于 `index.html` 的 `data-cities`、`data-capitals`、`data-geo`；冻结样例与 SDG 快照分别位于 `data/samples/`、`data/climate/`。
@@ -162,11 +162,15 @@ Edge 侧未捆绑 SDG 快照，`climate` 的 `sdg` 路由返回 `snapshot_missin
 | `data/samples/` | 冻结上游样例及 manifest；由 `work/build-sample-data.mjs` 录制，不手工伪造 |
 | `data/climate/` | 版本化 SDG 快照；国家数量见快照 manifest |
 | `work/build-standalone.mjs` | 单 HTML 预览构建器及内联预览运行时；产物模板由脚本维护 |
-| `work/check-html.mjs` | 脚本语法、文档路径和本地 markup 不变量检查 |
-| `work/fetch-vendor.mjs` | 本地依赖下载与 SHA-256 基线维护 |
+| `work/check-html.mjs` | 内联脚本语法、`AGENTS.md` 与 Qoder 命令文档（若存在）中的路径、本地 markup 不变量检查 |
+| `work/build-locales.mjs` | 由六语 JSON 确定性生成 `resources.generated.js` |
+| `work/check-locales.mjs` | 六语键集、占位符、引用与生成漂移检查 |
+| `work/check-offline.mjs` | 离线桩与预览运行时契约检查；预览段缺产物时跳过 |
+| `work/gui-check.mjs` | 浏览器黑盒验收 runner（playwright，按 `--target` / `--grep` 选择用例） |
+| `work/fix-china-boundary.mjs` | 底图合规断言；不带 `--check` 时会联网重取 DataV 数据并重写 `index.html` 的 `data-geo`，不是只读命令 |
+| `work/fetch-vendor.mjs` | 按锁定版本落地 vendor，维护逐文件 SHA-256 基线（`--check` 零网络复核、`--report-outdated` 只读版本差报告） |
 | `work/fetch-planet-textures.mjs` | 日地视角写实行星贴图下载与 `--check` 校验（零依赖）；素材放 `assets/planets/` 而非 `vendor/`，因为 `fetch-vendor --check` 对 `vendor/` 做全目录孤儿检测 |
 | `work/check-orbit.test.mjs` | 日地视角纯逻辑核心的 `node:test` 单测；不替代浏览器验收 |
-| `work/fetch-vendor.mjs` | 按锁定版本落地 vendor、逐文件 SHA-256 基线（`--check` 零网络复核）、`--report-outdated` 只读版本差报告 |
 | `work/pack.mjs` | 打包边界、疑似密钥、体积与 CRC 检查；不代替人工审查 |
 
 ## vendor 升级闸门
@@ -216,7 +220,7 @@ Agent 不得读取、展示、复制、记录、上传或转发真实密钥值�
 
 ## 验证范围
 
-提交前的唯一门禁入口是 `npm run verify`：串行执行下表全部检查（串行是为了避开 8897/8898/8899 子进程端口冲突），exit 0 即全绿。
+提交前的唯一门禁入口是 `npm run verify`：串行执行 `validate`、`check:orbit`、`check:i18n`、`check:backend`、`check:climate`、`check:llm`、`check-pack`、`async-utils`、`check:offline`、`check:vendor` 共 11 段（串行是为了避开 8897/8898/8899 子进程端口冲突），exit 0 即全绿。下表其余命令按改动范围补跑，**不包含在 `npm run verify` 内**。
 
 ```bash
 # 一条门禁（提交前必跑）
@@ -259,4 +263,4 @@ node work/gui-check.mjs --target=main --grep "M-14"
 
 当前目录是 Git 仓库：分支 `master`，远端 `origin` 指向 GitHub 上的 `Urban-Climate-Risk-Sentinel`，`.gitignore` 已受跟踪，忽略本地 Agent 状态目录、`.env` / `.env.*`（保留 `.env.example`）、`*.log`、审计截图目录与 `node_modules/`。`git status`、`git log`、`git diff`、`git checkout`、`git archive` 均可用于复核与恢复；tracked 范围以 `git ls-files` 为准，忽略结果以 `git check-ignore -v <路径>` 为准，不在本文固定提交数或文件数。
 
-删除或改写文件前先 `git status` 确认没有他人未提交改动，不使用 `git reset --hard`、`git clean -fd` 等破坏性命令清除未知状态；历史重写与 force push 属不可逆操作，须先取得确认。仍未建立仓库属性文件与 Agent 忽略配置；Supabase 本地配置与 GUI 运行依赖目录当前也不存在，不得把依赖这些配置的旧流程写成可用步骤。
+删除或改写文件前先 `git status` 确认没有他人未提交改动，不使用 `git reset --hard`、`git clean -fd` 等破坏性命令清除未知状态；历史重写与 force push 属不可逆操作，须先取得确认。仓库仍未建立 `.gitattributes`；`.zcodeignore` 不存在，本地 Agent 状态目录由 `.gitignore` 忽略。Supabase 本地配置当前不存在，GUI 验收用的运行依赖也尚未安装，需先执行上文的一次性安装命令。

@@ -36,12 +36,17 @@ import vm from 'node:vm';
 import { fileURLToPath } from 'node:url';
 import { createSampleReplay } from '../supabase/functions/shared/samples.mjs';
 import { REQUIRED_COVERAGE, coverageGaps } from './build-sample-data.mjs';
+import { detectEol, sameText, toEol, toLf } from './eol.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const SRC_INDEX = path.join(ROOT, 'index.html');
 const DEST = path.join(ROOT, 'offline-preview');
 const HTML_NAME = '城市气候风险哨兵-离线预览.html';
 const CHECK = process.argv.includes('--check');
+
+/* 读入即归一：任何工作区换行风格（CRLF/LF/混合）都转成 LF 参与补丁与内联，
+   写出阶段再按 index.html 的风格还原（见 assemble 末尾）。绝不假设文件恰好是某种换行。 */
+const readText = (p) => toLf(readFileSync(p, 'utf8'));
 
 /* 预览特有文案：六语覆盖在 bootstrap 初始化前合并，避免依赖旧内联字典锚点 */
 const PREVIEW_OVERRIDES = {
@@ -77,13 +82,16 @@ const PREVIEW_OVERRIDES = {
   }
 };
 
-/* ---------- 通用补丁引擎：锚点必须恰好命中 1 次，否则构建失败（防主版本漂移） ---------- */
-function patchOnce(text, anchor, replacement, label) {
+/* ---------- 通用补丁引擎：锚点必须恰好命中 1 次，否则构建失败（防主版本漂移） ----------
+   锚点与文本先做同一套换行规范化（均转 LF）再匹配：CRLF 工作区下不再命中 0 次，
+   LF/CRLF 两种布局的命中语义完全一致；唯一性断言（必须恰 1 次）保持不变。 */
+function patchOnce(text, src, replacement, label) {
+  const anchor = toLf(src);
   const count = text.split(anchor).length - 1;
   if (count !== 1) throw new Error(`[build] 补丁锚点非唯一（${label}）：命中 ${count} 次`);
   /* 替换用函数形式：replacement 为字面量（字符串形式的 replace 会展开 $&/$' 等特殊序列，
      内联样例/核心源码中恰好出现这类字节，会把锚点之后的原文整体复制一份） */
-  return text.replace(anchor, () => replacement);
+  return text.replace(anchor, () => toLf(replacement));
 }
 function assertNoScriptTerminator(src, label) {
   if (/<\/script/i.test(src) || /<!--/.test(src)) throw new Error(`[build] ${label} 含 script 终止序列（</script 或 <!--），不可内联`);
@@ -399,7 +407,7 @@ function collectSampleData() {
   if (!existsSync(manifestPath)) {
     throw new Error('[build] data/samples/manifest.json 不存在：先运行 node work/build-sample-data.mjs 录制样例');
   }
-  const manifest = JSON.parse(readFileSync(manifestPath, 'utf8'));
+  const manifest = JSON.parse(readText(manifestPath));
   const upstreamDir = path.join(ROOT, 'data', 'samples', 'upstream');
   const files = {};
   if (existsSync(upstreamDir)) {
@@ -407,7 +415,9 @@ function collectSampleData() {
       const hostDir = path.join(upstreamDir, host);
       if (!statSync(hostDir).isDirectory()) continue;
       for (const f of readdirSync(hostDir)) {
-        files['upstream/' + host + '/' + f] = readFileSync(path.join(hostDir, f), 'utf8');
+        /* 样例正文归一为 LF 再内联：产物字节与工作区换行风格无关（LF/CRLF 检出得到同一份产物），
+           校验侧按同一规则双边归一比对，除换行外仍逐字节一致。 */
+        files['upstream/' + host + '/' + f] = readText(path.join(hostDir, f));
       }
     }
   }
@@ -418,17 +428,19 @@ function collectSampleData() {
 
 /* ---------- 组装（build 与 --check 共用，保证逐字节确定性） ---------- */
 function assemble() {
-  const html = readFileSync(SRC_INDEX, 'utf8');
-  const i18nextSrc = readFileSync(path.join(ROOT, 'vendor/i18next/27.2.7/i18next.min.js'), 'utf8');
-  const localeSrc = readFileSync(path.join(ROOT, 'src/locales/resources.generated.js'), 'utf8');
+  const indexRaw = readFileSync(SRC_INDEX, 'utf8');
+  const EOL = detectEol(indexRaw); /* 产物换行风格跟随主源码（CRLF 工作区 → 全 CRLF 产物） */
+  const html = toLf(indexRaw);
+  const i18nextSrc = readText(path.join(ROOT, 'vendor/i18next/27.2.7/i18next.min.js'));
+  const localeSrc = readText(path.join(ROOT, 'src/locales/resources.generated.js'));
   assertNoScriptTerminator(i18nextSrc, 'i18next.min.js');
   assertNoScriptTerminator(localeSrc, 'resources.generated.js');
 
   /* 内联源读取与断言 */
   const threeDir = path.join(ROOT, 'vendor', 'three', '0.185.0');
-  const coreSrc = readFileSync(path.join(threeDir, 'build', 'three.core.js'), 'utf8');
-  const moduleSrc = readFileSync(path.join(threeDir, 'build', 'three.module.js'), 'utf8');
-  const ocSrc = readFileSync(path.join(threeDir, 'examples', 'jsm', 'controls', 'OrbitControls.js'), 'utf8');
+  const coreSrc = readText(path.join(threeDir, 'build', 'three.core.js'));
+  const moduleSrc = readText(path.join(threeDir, 'build', 'three.module.js'));
+  const ocSrc = readText(path.join(threeDir, 'examples', 'jsm', 'controls', 'OrbitControls.js'));
   assertNoScriptTerminator(coreSrc, 'three.core.js');
   assertNoScriptTerminator(moduleSrc, 'three.module.js');
   assertNoScriptTerminator(ocSrc, 'OrbitControls.js');
@@ -439,7 +451,7 @@ function assemble() {
     { key: 'climate', rel: 'supabase/functions/climate/core.mjs', exports: ['handleClimateRoute', 'createClimateContext'] },
     { key: 'llm', rel: 'supabase/functions/llm/core.mjs', exports: ['handleLlmRoute'] },
   ].map((c) => {
-    const src = readFileSync(path.join(ROOT, c.rel), 'utf8');
+    const src = readText(path.join(ROOT, c.rel));
     assertNoScriptTerminator(src, c.rel);
     if (/^\s*import[\s{]/m.test(src)) throw new Error(`[build] ${c.rel} 含 import 语句，预览内联要求自包含`);
     return { ...c, src };
@@ -451,7 +463,7 @@ function assemble() {
   smokeTestThree(coreT, moduleT, ocT);
 
   /* auto-animate：主版本按需 import('auto-animate')，预览版内联为全局（P6 剥离 importmap 后仍可用） */
-  const aaSrc = readFileSync(path.join(ROOT, 'vendor', 'auto-animate', '0.10.2', 'index.min.js'), 'utf8');
+  const aaSrc = readText(path.join(ROOT, 'vendor', 'auto-animate', '0.10.2', 'index.min.js'));
   assertNoScriptTerminator(aaSrc, 'auto-animate/index.min.js');
   const aaT = transformAutoAnimate(aaSrc);
   smokeTestAutoAnimate(aaT);
@@ -465,7 +477,7 @@ function assemble() {
       + 'REQUIRED 共 ' + REQUIRED_COVERAGE.length + ' 项；先重跑 node work/build-sample-data.mjs）：\n  - '
       + coverageGapsList.join('\n  - '));
   }
-  const sdgRaw = readFileSync(path.join(ROOT, 'data', 'climate', 'sdg-indicators-v1.json'), 'utf8');
+  const sdgRaw = readText(path.join(ROOT, 'data', 'climate', 'sdg-indicators-v1.json'));
   JSON.parse(sdgRaw); /* 语法兜底 */
 
   const dataJson = escapeJsonForHtml(JSON.stringify({ manifest, files }));
@@ -542,7 +554,10 @@ function assemble() {
   if (!out.includes('const MA_DEFAULT_STEPS = [')) throw new Error('[build] 结构断言失败：主源码缺少 MA_DEFAULT_STEPS 八项默认流程');
   if (out.includes('预览版补步')) throw new Error('[build] 结构断言失败：残留预览版补步补丁');
 
-  return { html: out, readme: README_MD };
+  /* HTML 按主源码换行风格还原（CRLF 工作区 → CRLF 产物）；README 为 ASCII/Markdown 模板，
+     保持脚本一贯的 LF 输出，避免重建时与已提交产物产生仅换行差异的往返改动。
+     --check 对两者都做双边归一比对，两种工作区均成立。 */
+  return { html: toEol(out, EOL), readme: README_MD };
 }
 
 /* ---------- 主流程 ---------- */
@@ -568,9 +583,11 @@ function check() {
   }
   const { html, readme } = assemble();
   let bad = 0;
-  if (readFileSync(htmlPath, 'utf8') !== html) { console.error('  ✗ ' + HTML_NAME + ' 与主版本/样例漂移'); bad++; }
+  /* 比对前双边统一换行：除换行风格外仍全文逐字节比对（未降级为长度/哈希），
+     因此 CRLF 与 LF 工作区都成立，且不会因 Git 换行转换误报漂移。 */
+  if (!sameText(readFileSync(htmlPath, 'utf8'), html)) { console.error('  ✗ ' + HTML_NAME + ' 与主版本/样例漂移'); bad++; }
   else console.log('  ✓ ' + HTML_NAME + ' 与主版本/样例一致');
-  if (readFileSync(readmePath, 'utf8') !== readme) { console.error('  ✗ README.md 与模板漂移'); bad++; }
+  if (!sameText(readFileSync(readmePath, 'utf8'), readme)) { console.error('  ✗ README.md 与模板漂移'); bad++; }
   else console.log('  ✓ README.md 与模板一致');
   if (bad) { console.error('[preview] --check 失败：' + bad + ' 处漂移，请重新运行 node work/build-standalone.mjs'); process.exit(1); }
   console.log('[preview] --check 通过：产物与主版本/模板逐字节一致');

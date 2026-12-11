@@ -21,6 +21,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import vm from 'node:vm';
 import { fileURLToPath } from 'node:url';
+import { sameText, toLf } from './eol.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const PORT = 8898;
@@ -254,15 +255,16 @@ async function testPreview() {
   ok(!!sdgSnap && Array.isArray(sdgSnap.countries) && sdgSnap.countries.length >= 200, '内联 SDG 快照可解析（≥200 国）', sdgSnap && sdgSnap.countries && sdgSnap.countries.length);
   if (!runtimeSrc || !embedded || !sdgSnap) return;
 
-  /* 内嵌样例/快照与源文件逐字节一致（构建内联无篡改） */
+  /* 内嵌样例/快照与源文件逐字节一致（构建内联无篡改）。比较前双边统一换行：
+     仅有换行风格差异视为一致，其余仍全文逐字节（不降级为长度/哈希/抽样）。 */
   const manDisk = JSON.parse(readFileSync(path.join(ROOT, 'data', 'samples', 'manifest.json'), 'utf8'));
   ok(JSON.stringify(embedded.manifest) === JSON.stringify(manDisk), '内联 manifest 与 data/samples 一致');
   const diskFiles = Object.keys(embedded.files).filter((f) => existsSync(path.join(ROOT, 'data', 'samples', f)));
   ok(diskFiles.length === Object.keys(embedded.files).length
-    && diskFiles.every((f) => readFileSync(path.join(ROOT, 'data', 'samples', f), 'utf8') === embedded.files[f]),
+    && diskFiles.every((f) => sameText(readFileSync(path.join(ROOT, 'data', 'samples', f), 'utf8'), embedded.files[f])),
   `内联样例文件与磁盘一致（${diskFiles.length} 文件）`);
   const sdgInline = html.match(/<script type="application\/json" id="ge-preview-sdg">([\s\S]*?)<\/script>/);
-  ok(!!sdgInline && readFileSync(path.join(ROOT, 'data', 'climate', 'sdg-indicators-v1.json'), 'utf8').replace(/</g, '\\u003c') === sdgInline[1],
+  ok(!!sdgInline && toLf(readFileSync(path.join(ROOT, 'data', 'climate', 'sdg-indicators-v1.json'), 'utf8')).replace(/</g, '\\u003c') === toLf(sdgInline[1]),
   '内联 SDG 快照与 data/climate 一致');
 
   /* Node 侧驱动运行时：file:// 语义、注入数据（无 DOM）、零密钥环境（保证 LLM demo 语义确定性）

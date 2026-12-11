@@ -4,6 +4,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
 import { buildCountryCodes, generateResources, GENERATED_REL, loadLocales, validateIndexReferences, validateLocales } from './locales-core.mjs';
+import { sameText } from './eol.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 try {
@@ -30,7 +31,8 @@ try {
     for (const [id, iso2] of Object.entries(countryCodes)) if (!names.of(iso2)) throw new Error(`${language} 无法显示国家名：${id}/${iso2}`);
   }
   const expected = generateResources(resources, countryCodes);
-  if (readFileSync(generated, 'utf8') !== expected) throw new Error('resources.generated.js 与 JSON 不一致');
+  /* 比对前双边统一换行：生成物以 LF 拼写，工作区检出为 CRLF，仅换行差异不得判为漂移 */
+  if (!sameText(readFileSync(generated, 'utf8'), expected)) throw new Error('resources.generated.js 与 JSON 不一致');
   const vendor = path.join(ROOT, 'vendor/i18next/27.2.7/i18next.min.js');
   if (!existsSync(vendor)) throw new Error('缺少本地 i18next UMD，请运行 npm run fetch:vendor');
   const syntax = spawnSync(process.execPath, ['--check', generated], { encoding: 'utf8' });
