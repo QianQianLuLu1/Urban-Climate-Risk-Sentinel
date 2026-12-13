@@ -65,7 +65,7 @@
 
 档案持久化只有 `earth.ma_profiles` 一个键，不存在 `ma_archives`。
 
-非法持久化值回退默认；系统偏好触发的自动切换不写入 store。GE 的两条密钥逻辑键为 `ge_key_firms`、`ge_key_openai`，实际键是 `earth.ge_key_firms`、`earth.ge_key_openai`；MA 用户密钥实际键为 `earth.ma_key`。不得把这些键写成无前缀的 `ge_key_*`。
+非法持久化值回退默认；系统偏好触发的自动切换不写入 store。GE 的两条密钥逻辑键为 `ge_key_firms`、`ge_key_openai`，实际键是 `earth.ge_key_firms`、`earth.ge_key_openai`；MA 用户密钥实际键为 `earth.ma_key`。无前缀的 `ge_key_*` 是错误写法。
 
 ### GE 与 MA
 
@@ -162,11 +162,14 @@ Edge 侧未捆绑 SDG 快照，`climate` 的 `sdg` 路由返回 `snapshot_missin
 | `data/samples/` | 冻结上游样例及 manifest；由 `work/build-sample-data.mjs` 录制，不手工伪造 |
 | `data/climate/` | 版本化 SDG 快照；国家数量见快照 manifest |
 | `work/build-standalone.mjs` | 单 HTML 预览构建器及内联预览运行时；产物模板由脚本维护 |
-| `work/check-html.mjs` | 内联脚本语法、`AGENTS.md` 与 Qoder 命令文档（若存在）中的路径、本地 markup 不变量检查 |
+| `work/check-html.mjs` | 内联脚本语法、`AGENTS.md` 中引用的仓库路径、本地 markup 不变量检查 |
 | `work/build-locales.mjs` | 由六语 JSON 确定性生成 `resources.generated.js` |
 | `work/check-locales.mjs` | 六语键集、占位符、引用与生成漂移检查 |
 | `work/check-offline.mjs` | 离线桩与预览运行时契约检查；预览段缺产物时跳过 |
 | `work/gui-check.mjs` | 浏览器黑盒验收 runner（playwright，按 `--target` / `--grep` 选择用例） |
+| `work/ui-audit.mjs` | UI 规范审计 runner（R1–R10 检查体，`--target=main|preview|all`、`--cells`、`--states`） |
+| `work/ui-audit-orbit.mjs` | 日地视角专项审计 runner，复用同一 playwright 依赖 |
+| `work/fixtures/backend-upstream.mjs` | `check:backend` 的上游夹具，提供确定性响应 |
 | `work/fix-china-boundary.mjs` | 底图合规断言；不带 `--check` 时会联网重取 DataV 数据并重写 `index.html` 的 `data-geo`，不是只读命令 |
 | `work/fetch-vendor.mjs` | 按锁定版本落地 vendor，维护逐文件 SHA-256 基线（`--check` 零网络复核、`--report-outdated` 只读版本差报告） |
 | `work/fetch-planet-textures.mjs` | 日地视角写实行星贴图下载与 `--check` 校验（零依赖）；素材放 `assets/planets/` 而非 `vendor/`，因为 `fetch-vendor --check` 对 `vendor/` 做全目录孤儿检测 |
@@ -195,7 +198,7 @@ Edge 侧未捆绑 SDG 快照，`climate` 的 `sdg` 路由返回 `snapshot_missin
 
 ## 开发规约
 
-- 最小化改动：只改任务相关文件，不顺手重构，不修改其他 Agent 的文件，不删除未授权文件。
+- 最小化改动：只改任务相关文件，不顺手重构，不删除未授权文件。
 - 保持单文件前端和共享 core 架构；共享 `core.mjs` 仅使用 Web 标准 API，不引入 Node/Deno 专有运行时 API。
 - 新增数据源先登记 `DATA_SOURCES.md`，再实现代理、前端调用和归因；保留许可证与来源信息。
 - 新增 GE 图层须同步注册 `GE_LAYER_DEFS`、`GE_LOADERS` 和对应 `geLoad*()`；只追加注册表，保留 `ge_layers_v2` 的下标兼容性。
@@ -209,14 +212,13 @@ Edge 侧未捆绑 SDG 快照，`climate` 的 `sdg` 路由返回 `snapshot_missin
 
 ## 密钥安全禁令
 
-Agent 不得读取、展示、复制、记录、上传或转发真实密钥值，包括 `.env` 内容；不得把密钥写入源码、文档、日志、截图、样例或响应，不得发送到对应功能上游以外的任何目标。
+真实密钥值不得出现在源码、文档、日志、截图、样例与响应中，也不得发送到对应功能上游以外的任何目标；`.env` 内容不得被读取、展示、复制或转发，需要说明配置时只登记变量名与占位符（`.env.example`）。
 
-- 用户密钥仅在既有代码通路中流动：用户浏览器界面 → 本机代理 → 对应功能上游；Agent 不参与。
+- 用户密钥只在既有代码通路中流动：用户浏览器界面 → 本机代理 → 对应功能上游。
 - 服务端密钥只从环境变量读取；录制样例时禁用密钥子源，拒绝录制 URL 含 token/key 形态参数的响应。
 - 日志只允许 provider、模型、会话哈希等非敏感字段；上游错误出站前必须脱敏。
-- 不得为了“检查配置”读取 `.env`。只允许使用变量名、占位符和 `.env.example`。
 
-详细模型与处置流程见 `SECURITY.md`。
+完整模型与发现泄露后的处置流程见 `SECURITY.md`。
 
 ## 验证范围
 
@@ -250,17 +252,17 @@ node work/gui-check.mjs --target=main --grep "M-14"
 ```
 
 - `npm run validate` 等于 `check-locales + check-html`，不是全量测试套件。
-- `check-html` 的文档路径检查主要覆盖 `AGENTS.md` 与本机 Qoder 命令文档（若存在），不遍历全部 Markdown；`SECURITY.md`、`DATA_SOURCES.md` 等文档引用须另行人工核对。
+- `check-html` 的文档路径检查只覆盖 `AGENTS.md`，不遍历其他 Markdown；`README.md`、`SECURITY.md`、`DATA_SOURCES.md` 等文档的引用须另行人工核对。
 - `check-html` 还检查内联与指定脚本语法及本地 markup 不变量，不等同于在线 W3C 校验或浏览器验收。
 - `check:climate`、`check:llm` 默认只跑确定性单测；对应脚本不带 `--no-integration` 时才包含集成检查。
 - `check:offline` 需要已存在的样例和预览产物；预览段缺产物时会跳过。
 - `check:orbit` 只覆盖脱离 DOM 的插值数学、行星表、尺度与静态挂点；过渡连续性、交互锁、悬停与卡片等行为由 `work/gui-check.mjs` 的日地视角用例（M-140 起）在真实浏览器验证，依赖 `?orbit_debug=1` 白盒钩子。三条渲染管线对日地视角各有浏览器覆盖：原生 WebGPU（M-14x）、WebGL2 降级（M-149，以 `data-three` 区分于 WebGLRenderer）、WebGLRenderer + GLSL（预览镜像 P-030～P-032，与主版本共用同一组检查体）。
 - `fetch-planet-textures.mjs --check` 零网络核对 `assets/planets/` 的 SHA-256 基线并做孤儿检测；缺 lock 时先运行不带 `--check` 的落地命令（需外网）。
 - 打包前必须审查 `--dry-run` 清单；打包器会跳过环境文件、`.git/`、`node_modules/` 与本地 Agent 状态目录，但不会自动排除日志、PDF/PPTX 或带日期的 GUI 审计截图目录。
-- 只报告本次实际执行且成功的结果，不预填测试通过数、预览字节数或打包文件数。
+- 数量类结论（测试项数、预览体积、打包文件数）以对应命令的实际输出为准，文档不预置这些数值。
 
 ## 仓库与恢复
 
 当前目录是 Git 仓库：分支 `master`，远端 `origin` 指向 GitHub 上的 `Urban-Climate-Risk-Sentinel`，`.gitignore` 已受跟踪，忽略本地 Agent 状态目录、`.env` / `.env.*`（保留 `.env.example`）、`*.log`、审计截图目录与 `node_modules/`。`git status`、`git log`、`git diff`、`git checkout`、`git archive` 均可用于复核与恢复；tracked 范围以 `git ls-files` 为准，忽略结果以 `git check-ignore -v <路径>` 为准，不在本文固定提交数或文件数。
 
-删除或改写文件前先 `git status` 确认没有他人未提交改动，不使用 `git reset --hard`、`git clean -fd` 等破坏性命令清除未知状态；历史重写与 force push 属不可逆操作，须先取得确认。仓库仍未建立 `.gitattributes`；`.zcodeignore` 不存在，本地 Agent 状态目录由 `.gitignore` 忽略。Supabase 本地配置当前不存在，GUI 验收用的运行依赖也尚未安装，需先执行上文的一次性安装命令。
+删除或改写文件前先 `git status` 确认没有他人未提交改动，不使用 `git reset --hard`、`git clean -fd` 等破坏性命令清除未知状态；历史重写与 force push 属不可逆操作，须先取得确认。仓库仍未建立 `.gitattributes`；`.zcodeignore` 不存在，本地 Agent 状态目录由 `.gitignore` 忽略。Supabase 本地配置当前不存在。

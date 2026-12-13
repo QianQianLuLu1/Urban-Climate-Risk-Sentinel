@@ -112,6 +112,7 @@ http://localhost:8787/offline-preview/城市气候风险哨兵-离线预览.html
 ├── assets/planets/                    日地视角写实行星贴图与 SHA-256 基线
 ├── supabase/functions/                天气、汇率、气候、LLM 与共享核心
 ├── work/                              校验、构建、录制与打包工具
+├── work/fixtures/                     check:backend 的上游夹具
 ├── work/gui/                          GUI 验收 runner 的 playwright 依赖与 lockfile
 ├── Dockerfile / docker-compose.yaml   可选容器构建示例
 ├── README.md                          项目入口
@@ -163,7 +164,7 @@ node work/fetch-climate-data.mjs --check
 node --test work/check-pack.mjs
 ```
 
-`npm run validate` 等价于 `node work/check-locales.mjs && node work/check-html.mjs`。其中 `check-html` 会检查内联脚本语法、markup 不变量，以及 `AGENTS.md` 和检查器发现的本机命令文档中的路径；它**不遍历全部 Markdown**，其他文档的链接与路径仍需单独核对。
+`npm run validate` 等价于 `node work/check-locales.mjs && node work/check-html.mjs`。其中 `check-html` 会检查内联脚本语法、markup 不变量，以及 `AGENTS.md` 中引用的仓库路径；它**不遍历其他 Markdown**，其他文档的链接与路径仍需单独核对。
 
 测试数量、文件数、产物大小等易漂移信息一律以相关命令的实际输出为准。浏览器调试入口包括 `?ge_debug`（暴露 `window.__GE` 与自检面 `window.__GE_TEST`）、`?ma_debug`（暴露 `window.__MA`，含 `selfTest()`）和 `window.__earthI18n.selfTest()`；静态检查不代表浏览器功能验收。
 

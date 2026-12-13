@@ -104,7 +104,7 @@ node work/build-standalone.mjs --check
 
 `npm run verify` 是提交前唯一门禁（串行 11 段，含 `validate`）；只想快查六语资源与内联脚本语法时用 `npm run validate`。
 
-需要浏览器 GUI 验收时（开发期工具，一次性安装）：
+需要浏览器 GUI 验收时（开发期工具，一次性安装；`work/gui/node_modules/` 已存在时可跳过安装）：
 
 ```bash
 cd work/gui && npm ci && npx playwright install chromium && cd ../..

@@ -10,25 +10,25 @@
 
 ## 1. 灾害 → 图层 → 风险口径的适配层
 
-- 证据：`index.html`（`GE_LAYER_DEFS`，L6999 起；灾害适配区 L11584 起）、`supabase/functions/climate/core.mjs`（`DISCLAIMER` L6、`handleClimateRoute` L1196）
-- 自研内容：35 类灾害到图层的映射、风险值口径、图例阈值，以及"不构成官方防灾指令"的免责标识。
+- 证据：`index.html`（`GE_LAYER_DEFS` 图层注册表与 `GE_LOADERS` 分发、`maHazard` 灾种映射、风险卡排序）、`supabase/functions/climate/core.mjs`（`DISCLAIMER`、`handleClimateRoute`）
+- 自研内容：灾害事件（GDACS 六类：地震、热带气旋、洪水、野火、干旱、火山，另含地震、气旋、火灾等独立图层）到图层的映射、风险值口径、图例阈值，以及"不构成官方防灾指令"的免责标识。
 - 为什么不能外迁：风险值、图例颜色、面板措辞三者必须同源，才知道"这个红色代表什么"。任何开源 Geo 库给的是几何与样式，给不了"我们的阈值"；外迁会立刻产生"后端算 0.72、前端画成黄色"的口径分叉。
 
 ## 2. 城市 × 指标矩阵
 
-- 证据：`index.html`（`CITIES`，L2719 起）、`data/samples/manifest.json`
+- 证据：`index.html`（`CITIES`）、`data/samples/manifest.json`
 - 自研内容：8 个样例城市 × 指标集合，与离线样例、i18n 词条、SDG 指标一一对齐。
 - 为什么不能外迁：矩阵的键同时被"样例文件命名、词条 key、卡片渲染"三处消费。换成通用城市数据库，等于把冻结样例的键全部改写，`check-offline` 的逐字节一致性直接失效。
 
 ## 3. 多源数据归一与重采样
 
-- 证据：`supabase/functions/climate/core.mjs`（`createClimateContext` L99）、`work/fixtures/backend-upstream.mjs`、`data/samples/upstream/`（open-meteo / air-quality / flood / USGS / GDACS / NHC / CelesTrak / ER-API / Frankfurter）
+- 证据：`supabase/functions/climate/core.mjs`（`createClimateContext`）、`work/fixtures/backend-upstream.mjs`、`data/samples/upstream/`（open-meteo / air-quality / flood / USGS / GDACS / NHC / CelesTrak / ER-API / Frankfurter）
 - 自研内容：9 类上游的字段投影、单位统一、缺测补齐与时间基准。
 - 为什么不能外迁：归一规则与 fixture 快照是成对提交的。规则一改，`check-climate --no-integration` 全红；而通用 ETL 框架不提供"输入快照即回归基线"的能力。
 
 ## 4. 离线降级与样例快照链
 
-- 证据：`supabase/functions/shared/samples.mjs`（`createSampleReplay` L2）、`serve.mjs`（`--offline`、`modeCacheKey`、`x-ge-data-mode`）、`data/samples/manifest.json`、`data/climate/sdg-indicators-v1.json`
+- 证据：`supabase/functions/shared/samples.mjs`（`createSampleReplay`）、`serve.mjs`（`--offline`、`modeCacheKey`、`x-ge-data-mode`）、`data/samples/manifest.json`、`data/climate/sdg-indicators-v1.json`
 - 自研内容：按"URL + 查询参数"做 key 化重放、保留原始采集时间、`sample:` 与 `live:` 缓存分区。
 - 为什么不能外迁：通用 mock 库（MSW / nock）按请求匹配返回固定响应，无法保证"保留采集时间"和"文末演示标记度"，也没有 `x-ge-data-mode` 这套对外可观测的降级信号。
 
@@ -40,7 +40,7 @@
 
 ## 6. LLM 编排与转录语义
 
-- 证据：`supabase/functions/llm/core.mjs`（`handleLlmRoute` L474、`__test` L489）、`work/check-llm.mjs`
+- 证据：`supabase/functions/llm/core.mjs`（`handleLlmRoute`、`__test`）、`work/check-llm.mjs`
 - 自研内容：请求编排、密钥剥离（demo 模式返回 `ek_demo` 而非真实密钥）、转录结果的时间与样例标记。
 - 为什么不能外迁：密钥剥离是安全边界，不是功能。用第三方 SDK 的原生 demo 模式，既无法保证"日志里永不出现真实 key"，也无法给出 `x-llm-mode` 这类可断言信号。
 
@@ -74,7 +74,7 @@
 
 反例同样是标准的一部分——下列情形出现时，自持就是负债，应换成成熟开源实现并在 `AGENTS.md` 的依赖分层表登记：
 
-1. 代码解决的是**通用问题**（TTL 缓存、队列、测试 runner、打包），且换掉后**不破坏任何对外承诺**。GUI runner 缺 Playwright 依赖就属此类，T-01 已按"补依赖"而非"重造"处置。
+1. 代码解决的是**通用问题**（TTL 缓存、队列、测试 runner、打包），且换掉后**不破坏任何对外承诺**。GUI runner 缺 Playwright 依赖就属此类，已按"补依赖"而非"重造"处置。
 2. 自研部分没有**任何**断言或基线守护——说明它其实没人依赖，留着只会腐烂。
 3. 上游已提供**等价且更严格**的能力（例如官方镜像站、官方完整性校验），自研只是重复实现。
 

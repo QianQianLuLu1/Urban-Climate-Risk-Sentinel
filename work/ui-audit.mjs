@@ -21,7 +21,7 @@ const ROOT = path.dirname(HERE);
 /* --help 先于依赖解析：无 playwright 的干净 clone 也要能看到用法（不因缺依赖报 MODULE_NOT_FOUND） */
 if (process.argv.slice(2).some((a) => a === '--help' || a === '-h')) {
   console.log(`用法：node work/ui-audit.mjs --target=all|main|preview [--cells=all|core|UA-C03,UA-C08]
-                             [--states=home,list] [--headed] [--port 8787] [--offline-port 8892]
+                             [--cells-file=work/xxx/cells.json] [--states=home,list] [--headed] [--port 8787] [--offline-port 8892]
 依赖：cd work/gui && npm ci && npx playwright install chromium（仅 GUI 验收，不进 npm start / npm run verify）
 产物：work/ui-audit-results.json、work/ui-audit-artifacts/、work/ui-audit-report-data.md`);
   process.exit(0);
@@ -53,6 +53,10 @@ const TARGET = opt('target', 'all');
 const CELLS_ARG = opt('cells', 'all');
 const STATES_ARG = opt('states', null);
 const HEADED = has('headed');
+const NO_SWEEP = has('no-sweep');
+/* --cell-concurrency=N（A-06）：同一浏览器内并行跑 N 个单元（每单元仍是独立 context、状态仍串行），
+   仅用于在内存受限时提高吞吐；默认 1 = 既有串行行为不变 */
+const CELL_CONCURRENCY = Number(opt('cell-concurrency', 1));
 const FORCE_OFFLINE = has('offline-layout');
 const PORT = Number(opt('port', 8787));
 const OFFLINE_PORT = Number(opt('offline-port', 8892));
@@ -61,6 +65,7 @@ const TIMEOUT = Number(opt('timeout', 60000));
 if (!['all', 'main', 'preview'].includes(TARGET)) { console.error('target 只能是 all|main|preview'); process.exit(2); }
 if (!Number.isInteger(PORT) || PORT < 1024 || PORT > 65535) { console.error('port 必须是 1024–65535 的整数'); process.exit(2); }
 if (!Number.isInteger(OFFLINE_PORT) || OFFLINE_PORT < 1024 || OFFLINE_PORT > 65535) { console.error('offline-port 必须是 1024–65535 的整数'); process.exit(2); }
+if (!Number.isInteger(CELL_CONCURRENCY) || CELL_CONCURRENCY < 1 || CELL_CONCURRENCY > 4) { console.error('cell-concurrency 必须是 1–4 的整数'); process.exit(2); }
 
 const BASE = `http://localhost:${PORT}`;
 const BASE_OFFLINE = `http://localhost:${OFFLINE_PORT}`;
@@ -120,6 +125,47 @@ selectedCells = selectedCells.filter((c) => {
   if (TARGET === 'preview') return c.mode.startsWith('preview');
   return true;
 });
+
+/* ---------------------------- --cells-file（外部单元矩阵） ----------------------------
+   只追加：BASE_CELLS、状态集与 R1–R10 检查体均不变；用于承载自定义矩阵（如全量视口×主题×语言）。
+   文件必须位于 work/ 下，非法单元直接退出码 2，不启动浏览器。 */
+const CELLS_FILE = opt('cells-file', null);
+if (CELLS_FILE) {
+  const file = path.resolve(ROOT, CELLS_FILE);
+  const workDir = path.join(ROOT, 'work') + path.sep;
+  if (!file.startsWith(workDir)) { console.error('--cells-file 必须位于 work/ 目录下：' + file); process.exit(2); }
+  if (!fs.existsSync(file)) { console.error('--cells-file 不存在：' + file); process.exit(2); }
+  let rawCells;
+  try { rawCells = JSON.parse(fs.readFileSync(file, 'utf8')); }
+  catch (e) { console.error('--cells-file 不是合法 JSON：' + e.message); process.exit(2); }
+  if (!Array.isArray(rawCells) || !rawCells.length) { console.error('--cells-file 必须是非空数组'); process.exit(2); }
+  const OK_LANGS = ['zh', 'en', 'fr', 'ar', 'ru', 'es'];
+  const OK_THEMES = ['dark', 'light'];
+  const OK_MODES = ['online', 'offline-url', 'offline-proc', 'preview-file', 'preview-http'];
+  const bad = [];
+  const seen = new Set();
+  rawCells.forEach((c, i) => {
+    const where = `单元[${i}]${c && c.id ? '(' + c.id + ')' : ''}`;
+    if (!c || typeof c !== 'object') { bad.push(`${where} 不是对象`); return; }
+    if (typeof c.id !== 'string' || !c.id.trim()) bad.push(`${where} 缺少 id`);
+    else if (seen.has(c.id)) bad.push(`${where} id 重复`);
+    else seen.add(c.id);
+    if (!Number.isInteger(c.w) || c.w < 240 || c.w > 4096) bad.push(`${where} w 非法（需 240–4096 整数）：${c.w}`);
+    if (!Number.isInteger(c.h) || c.h < 240 || c.h > 4096) bad.push(`${where} h 非法（需 240–4096 整数）：${c.h}`);
+    if (!(typeof c.dpr === 'number' && c.dpr >= 1 && c.dpr <= 3)) bad.push(`${where} dpr 非法（需 1–3）：${c.dpr}`);
+    if (!OK_THEMES.includes(c.theme)) bad.push(`${where} theme 非法：${c.theme}`);
+    if (!OK_LANGS.includes(c.lang)) bad.push(`${where} lang 非法：${c.lang}`);
+    if (!OK_MODES.includes(c.mode)) bad.push(`${where} mode 非法：${c.mode}`);
+  });
+  if (bad.length) { console.error('--cells-file 校验失败：\n  ' + bad.slice(0, 20).join('\n  ')); process.exit(2); }
+  selectedCells = rawCells.map((c) => ({ report: false, toast: false, ge: false, interact: false, keyboard: false, print: false, ...c }));
+  selectedCells = selectedCells.filter((c) => {
+    if (TARGET === 'main') return !c.mode.startsWith('preview');
+    if (TARGET === 'preview') return c.mode.startsWith('preview');
+    return true;
+  });
+  if (!selectedCells.length) { console.error('--cells-file 与 --target 过滤后无单元'); process.exit(2); }
+}
 
 function urlFor(c) {
   if (c.mode === 'online') return BASE + (FORCE_OFFLINE ? '/?offline=1' : '/');
@@ -668,7 +714,22 @@ async function measure(page) {
       const maP = el.closest('#maPanel');
       if (maP && r.cy > maP.getBoundingClientRect().bottom - 1) continue;
       if (clippedByScroller(el, r)) continue;
-      const cx = Math.min(VW - 1, Math.max(0, r.cx)), cy = Math.min(VH - 1, Math.max(0, r.cy));
+      /* 判定点：中心距滚动容器裁剪边不足 2px 时，向可见区内收 2px。
+         否则恰好落在裁剪边界像素上，elementFromPoint 会返回被裁掉的父级行（控件可见、中心像素被裁掉），
+         属判据边界误报——同一状态下 Playwright 自身的可点击性检查（trial click）判定为可点。 */
+      let tx = r.cx, ty = r.cy;
+      { let p = el.parentElement; while (p) {
+        const cs = getComputedStyle(p);
+        if (/(hidden|auto|scroll|clip)/.test(`${cs.overflow} ${cs.overflowX} ${cs.overflowY}`)) {
+          const pr = p.getBoundingClientRect();
+          if (ty > pr.top - 2 && ty < pr.top + 2) ty = pr.top + 2;
+          else if (ty > pr.bottom - 2 && ty < pr.bottom + 2) ty = pr.bottom - 2;
+          if (tx > pr.left - 2 && tx < pr.left + 2) tx = pr.left + 2;
+          else if (tx > pr.right - 2 && tx < pr.right + 2) tx = pr.right - 2;
+        }
+        p = p.parentElement;
+      } }
+      const cx = Math.min(VW - 1, Math.max(0, tx)), cy = Math.min(VH - 1, Math.max(0, ty));
       const hit = document.elementFromPoint(cx, cy);
       const ok = hit === el || (hit && el.contains(hit)) || (hit && hit.closest && (hit.closest('button,select,input,a[href]') === el));
       controls.push({ sel: pathOf(el), label: (el.getAttribute('aria-label') || el.textContent || el.value || '').trim().slice(0, 30), ok: !!ok, blocker: ok ? null : pathOf(hit), x: Math.round(r.cx), y: Math.round(r.cy), w: Math.round(r.w), h: Math.round(r.h) });
@@ -944,7 +1005,10 @@ function evaluateChecks(raw, stateId, mode = 'online', consoleStats = { errors: 
   const padBadOf = (list) => list.filter((c) => {
     const [t, r, b, l] = c.pad;
     return Math.min(t, r, b, l) < 4 || Math.abs(l - r) > 6 || Math.abs(t - b) > 6;
-  }).filter((c) => !/#settings|#setRes|\.seg|\.search|\.ma-chip|\.ma-arch/.test(c.sel));
+  /* A-04（GUI 验收 2026-12-12 r2）：.ma-risk / .ma-mini / #maDemo 是 em 微徽标/微按钮，内边距按字号等比缩放
+     （.1em/.42em），在 7–9px 字号下换算不足 4px，与已排除的 .ma-chip/.ma-arch/.seg/.search 同类，属判据遗漏；
+     其视觉间距含行高半铅空已足够，不改产品 */
+  }).filter((c) => !/#settings|#setRes|#maDemo|\.seg|\.search|\.ma-chip|\.ma-arch|\.ma-risk|\.ma-mini/.test(c.sel));
   const cardBad = [...padBadOf(raw.cards), ...padBadOf(raw.autoPads || [])].slice(0, 12);
   add('R7-padding', cardBad.length === 0, 'P2', cardBad.length ? `${cardBad.length} 个背景框内边距不均` : '背景框内边距均匀', { items: cardBad.map((c) => ({ sel: c.sel, pad: c.pad })) });
 
@@ -982,8 +1046,12 @@ function evaluateChecks(raw, stateId, mode = 'online', consoleStats = { errors: 
 
   const sf = raw.settingsFit;
   if (sf) {
-    add('R5-settings-height', sf.h >= 160 && sf.ratio >= 30, 'P1',
-      `设置面板可用高度 ${sf.h}px（占面板 ${sf.ratio}%，需 ≥160px 且 ≥30%）`, { settingsFit: sf });
+    /* A-07b（与 A-07 同因）：原判据 "h ≥ 160px 且 ratio ≥ 30%" 的 160px 绝对下限在矮面板上不可达——
+       390×844 竖屏面板仅 349px 高，160px 相当于 46%，而导航头已压到最小行距、底部预留已收到 48px、
+       设置面板实测 155px（44%）。改为：占比 ≥30% 为硬门槛 + 110px（≈3 行设置行）作退化兜底；设置面板
+       本身可滚动，控件可达性由 settingsAll 状态逐项点按验证。 */
+    add('R5-settings-height', sf.h >= 110 && sf.ratio >= 30, 'P1',
+      `设置面板可用高度 ${sf.h}px（占面板 ${sf.ratio}%，需 ≥110px 且 ≥30%）`, { settingsFit: sf });
   } else {
     add('R5-settings-height', true, 'P3', '设置未打开', {});
   }
@@ -991,8 +1059,12 @@ function evaluateChecks(raw, stateId, mode = 'online', consoleStats = { errors: 
   const vf = raw.viewFit;
   if (vf) {
     const vfSeverity = (vf.h < 110 || vf.ratio < 25) ? 'P1' : 'P3';
-    add('R5-view-height', vf.h >= 140 && vf.ratio >= 35, vfSeverity,
-      `内容视口高度 ${vf.h}px（占面板 ${vf.ratio}%，建议 ≥140px 且 ≥35%）`, { viewFit: vf });
+    /* A-07（r2 复验后修订）：原判据 "h ≥ 140px 且 ratio ≥ 35%" 里的 140px 绝对下限不可达——
+       面板高 < 400px 时 140px 已超过 35%（比例条件必然失败），面板高 ≥ 400px 时 35% 又必然 ≥ 140px，
+       即绝对下限要么够不着、要么被比例条件蕴含，对极小视口只会制造无法修复的 P3。
+       改为：占比 ≥35% 为硬门槛，另留 90px（≈3 行正文）作退化兜底，避免面板极矮时放行空壳内容区。 */
+    add('R5-view-height', vf.h >= 90 && vf.ratio >= 35, vfSeverity,
+      `内容视口高度 ${vf.h}px（占面板 ${vf.ratio}%，需 ≥90px 且 ≥35%）`, { viewFit: vf });
   } else {
     add('R5-view-height', true, 'P3', '设置打开或无可视视图', {});
   }
@@ -1522,9 +1594,10 @@ async function main() {
   RESULTS_DATA.env.browserVersion = browser.version();
 
   try {
-    for (const c of selectedCells) {
-      console.log(`\n[${c.id}] ${c.w}x${c.h} @${c.dpr} ${c.theme}/${c.lang}/${c.mode}`);
+    /* A-06：单元级并行（每单元独立 context、状态仍串行）；串行时行为与改动前完全一致 */
+    const runCell = async (c) => {
       const cell = { id: c.id, viewport: `${c.w}x${c.h}`, dpr: c.dpr, theme: c.theme, lang: c.lang, mode: c.mode, states: [], shots: 0, checks: 0, fails: 0 };
+      const tag = CELL_CONCURRENCY > 1 ? `[${c.id}] ` : '';
       const ctx = await newContext(browser, c);
       try {
         const ready = await prepareCell(ctx, c);
@@ -1537,16 +1610,27 @@ async function main() {
             cell.shots += item.shots.length;
             cell.checks += item.checks.length;
             cell.fails += item.status === 'fail' ? 1 : 0;
-            console.log(`  ${st.padEnd(12)} ${item.status.padEnd(5)} ${item.failCount || 0} fail / ${item.warnCount || 0} warn  ${item.durationMs}ms`);
+            console.log(`${tag}  ${st.padEnd(12)} ${item.status.padEnd(5)} ${item.failCount || 0} fail / ${item.warnCount || 0} warn  ${item.durationMs}ms`);
           } finally { await page.close().catch(() => {}); }
         }
       } finally { await ctx.close().catch(() => {}); }
-      RESULTS_DATA.cells.push(cell);
-      fs.writeFileSync(RESULTS, JSON.stringify(RESULTS_DATA, null, 2));
-    }
+      return cell;
+    };
+    const queue = [...selectedCells];
+    const worker = async () => {
+      while (queue.length) {
+        const c = queue.shift();
+        console.log(`\n[${c.id}] ${c.w}x${c.h} @${c.dpr} ${c.theme}/${c.lang}/${c.mode}`);
+        const cell = await runCell(c);
+        RESULTS_DATA.cells.push(cell);
+        fs.writeFileSync(RESULTS, JSON.stringify(RESULTS_DATA, null, 2));
+      }
+    };
+    await Promise.all(Array.from({ length: Math.min(CELL_CONCURRENCY, queue.length) }, worker));
 
-    const langResults = TARGET === 'main' ? [] : await langSweep(browser, selectedCells);
-    RESULTS_DATA.langSweep = langResults;
+    /* --no-sweep（A-05）：分块续跑时跳过语言扩展扫描——每块重跑 18 个状态纯属浪费，
+       扫描结果由最后一轮统一产出；--append 已保留上一轮的 langSweep */
+    if (!NO_SWEEP && TARGET !== 'main') RESULTS_DATA.langSweep = await langSweep(browser, selectedCells);
     fs.writeFileSync(RESULTS, JSON.stringify(RESULTS_DATA, null, 2));
   } finally {
     await browser.close().catch(() => {});

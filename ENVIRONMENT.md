@@ -7,7 +7,7 @@
 - 应用根目录就是本文件所在目录。
 - 当前目录是 Git 仓库：分支 `master`，远端 `origin` 指向 GitHub 上的 `Urban-Climate-Risk-Sentinel`，`.gitignore` 已受跟踪。没有 `supabase/config.toml` 等 Supabase 本地配置文件，也未建立 `.gitattributes`；提交数与 tracked 文件数以 `git log`、`git ls-files` 输出为准。
 - `package.json` 没有 npm `dependencies` 或 `devDependencies`，根目录没有 lockfile；运行与现有脚本无需 `npm install`。
-- GUI 验收依赖单独装：`work/gui/package.json` + `work/gui/package-lock.json` 只声明 playwright（Apache-2.0，精确版本，要求 Node ≥ 20）。一次性安装 `cd work/gui && npm ci && npx playwright install chromium`；该依赖不参与 `npm start`、`npm run verify`，也不抬高主程序的 Node ≥ 18 基线。未安装时三个 runner 给出安装指引并以退出码 2 结束，不再裸抛 `MODULE_NOT_FOUND`。
+- GUI 验收依赖单独装：`work/gui/package.json` + `work/gui/package-lock.json` 只声明 playwright（Apache-2.0，精确版本，要求 Node ≥ 20）。一次性安装 `cd work/gui && npm ci && npx playwright install chromium`；该依赖不参与 `npm start`、`npm run verify`，也不抬高主程序的 Node ≥ 18 基线。当前 `work/gui/node_modules/` 已安装，可直接运行三个 runner；未安装时它们给出安装指引并以退出码 2 结束，不裸抛 `MODULE_NOT_FOUND`。
 - 当前未部署公网服务。本地服务器只监听 `127.0.0.1`，不监听所有网卡。
 
 | 项目 | 当前要求或边界 |
@@ -197,7 +197,7 @@ node work/check-html.mjs
 node --test work/check-pack.mjs
 ```
 
-`npm run validate` 中的文档路径检查主要覆盖 `AGENTS.md` 和检查器发现的本机命令文档，不遍历全部 Markdown。其他文档的路径与链接必须单独核对。浏览器功能仍需实际打开页面验证，静态检查不能替代。
+`npm run validate` 中的文档路径检查只覆盖 `AGENTS.md`，不遍历其他 Markdown。其他文档的路径与链接必须单独核对。浏览器功能仍需实际打开页面验证，静态检查不能替代。
 
 ## 9. 部署边界
 

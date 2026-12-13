@@ -10249,6 +10249,12 @@ html[data-boot="loading"] .boot-skel{display:flex}
 .lang-select{min-height:44px;max-width:9.5em;padding:.45em .55em;border:1px solid var(--line);border-radius:var(--r-sm);background:var(--panel);color:var(--ink);font:inherit;font-size:12px;cursor:pointer}
 .lang-select:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
 .lang-select-compact{max-width:7.8em;min-height:44px;font-size:12px}
+/* 768–1599 窄面板：收紧操作钮间距与语言框内边距，让 自转/重置/设置/语言 落在同一行，
+   避免语言框被挤成第三行孤钮（实测 1280 下 310px ≤ 314px 可用宽度） */
+@media (min-width:768px) and (max-width:1599px){
+  .bar-actions{gap:6px}
+  .bar-actions .lang-select{padding-inline:4px;max-width:7.4em}
+}
 .nav-back{display:inline-flex;align-items:center;gap:.3em;padding:.55em .8em}
 .nav-back svg{width:1em;height:1em}
 .panel-body{position:relative;flex:1 1 auto;min-height:0;display:flex;flex-direction:column}
@@ -10368,7 +10374,8 @@ html[dir="rtl"] .switch{--knob-travel:calc(2px - 1.34em)}
   box-shadow:var(--shadow-inset);
   font-size:clamp(12px,.8vmin,16px);letter-spacing:.06em;
 }
-.ge-stat{white-space:nowrap}
+/* 统计文字可折行：图层面板打开时 HUD 让出面板宽度，长统计串不再伸到面板下方（GUI 验收 2026-12-12 r2） */
+.ge-stat{white-space:normal;min-width:0;overflow-wrap:break-word}
 .ge-info{color:var(--gold);white-space:nowrap}
 .ge-exit{padding:.4em .8em;font-size:.92em}
 .ge-credits{
@@ -10376,6 +10383,8 @@ html[dir="rtl"] .switch{--knob-travel:calc(2px - 1.34em)}
   font-size:11px;letter-spacing:.02em;opacity:.82;
 }
 .ge-credit-extra{display:inline-block;margin-inline-start:.8em;color:var(--ink-2)}
+/* Cesium 版权条是绝对定位子元素（left:0）：RTL 下容器锚在右缘、宽度可收为 0，子元素会落到视口外 → 改锚容器右缘 */
+html[dir="rtl"] .ge-credits .cesium-widget-credits{left:auto;right:0}
 /* 驾驶舱 HUD（追踪目标时叠加）：纯展示层，pointer-events 关闭不挡交互 */
 .ge-cockpit{
   position:absolute;left:50%;top:44%;transform:translate(-50%,-50%);z-index:2;
@@ -10451,6 +10460,11 @@ html[dir="rtl"] .switch{--knob-travel:calc(2px - 1.34em)}
 .ge-target b{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ge-target span{color:var(--ink-3);font-size:.86em;white-space:nowrap}
 .ge-empty{color:var(--ink-3);font-size:.9em;padding:.2em 0}
+/* 图层面板打开时（≥768px 为侧边竖向面板），HUD 与版权条限宽让出面板位：面板 320px + 两侧 14px 边距 + 12px 间隙 */
+@media (min-width:768px){
+  body:has(#gePanel:not([hidden])) .ge-hud,
+  body:has(#gePanel:not([hidden])) .ge-credits{max-width:calc(100% - 360px)}
+}
 @media (max-width:767px){
   .ge-panel{top:auto;bottom:14px;width:calc(100% - 28px);max-height:min(55vh, calc(100% - 28px));padding:12px 14px}
   .ge-hud{inset-inline-start:10px;top:10px;max-width:calc(100% - 20px)}
@@ -10478,7 +10492,8 @@ html[dir="rtl"] .switch{--knob-travel:calc(2px - 1.34em)}
 [data-ge="on"] .ma-btn,[data-ge="on"] .ma-panel{display:none}
 .ma-panel{
   position:fixed;inset-inline-end:clamp(16px,2vw,28px);bottom:clamp(64px,8vh,80px);z-index:20;
-  width:min(404px,calc(100vw - 24px));max-height:min(76vh,700px);
+  /* 抽屉上沿不得切过导航头：--bar-bottom 由 syncBarBottom() 写入导航头底边（视口坐标），据此预留顶部间距 */
+  width:min(404px,calc(100vw - 24px));max-height:min(76vh,700px,calc(100% - var(--bar-bottom,0px) - clamp(64px,8vh,80px) - 10px));
   display:flex;flex-direction:column;gap:.5em;padding:14px 16px 10px;
   background:linear-gradient(180deg,rgb(var(--ink-rgb)/.16),rgb(var(--ink-rgb)/.08)),var(--glass-tint);
   border:1px solid var(--line-strong);border-radius:var(--r-lg);
@@ -10488,8 +10503,9 @@ html[dir="rtl"] .switch{--knob-travel:calc(2px - 1.34em)}
 }
 @keyframes maIn{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
 .ma-head{display:flex;align-items:center;flex-wrap:nowrap;gap:.6em}
-.ma-title{margin:0;font-size:clamp(13.5px,.8vw,20px);font-weight:600;letter-spacing:.12em;color:var(--ink);flex:1 1 auto;min-width:0}
-.ma-sub{margin-inline-start:.55em;font-weight:400;font-size:.74em;color:var(--ink-3);letter-spacing:.18em}
+/* 标题与副标题纵向成组：窄面板下并排会把“城市气候风险哨兵”折成孤行并压到状态徽标一侧 */
+.ma-title{display:flex;flex-direction:column;align-items:flex-start;gap:2px;line-height:1.25;margin:0;font-size:clamp(13.5px,.8vw,20px);font-weight:600;letter-spacing:.12em;color:var(--ink);flex:1 1 auto;min-width:0}
+.ma-sub{margin-inline-start:0;font-weight:400;font-size:.74em;color:var(--ink-3);letter-spacing:.18em;line-height:1.3}
 .ma-badge{flex:0 0 auto;padding:.16em .6em;border-radius:1em;border:1px solid var(--line-strong);color:var(--ink-2);font-size:.78em;letter-spacing:.1em;white-space:nowrap}
 .ma-badge[data-state="PLANNING"],.ma-badge[data-state="EXECUTING"],.ma-badge[data-state="VERIFYING"],
 .ma-badge[data-state="AWAITING_USER"]{border-color:rgb(var(--gold-rgb)/.55);color:var(--gold)}
@@ -10506,6 +10522,8 @@ html[dir="rtl"] .switch{--knob-travel:calc(2px - 1.34em)}
   color:rgb(var(--warn-rgb));font-size:.78em;letter-spacing:.1em;line-height:1.6;
 }
 .ma-scroll{display:flex;flex-direction:column;gap:.55em;overflow-y:auto;min-height:0;flex:1 1 auto;padding-inline-end:2px}
+/* 报告区直接子项允许收缩（F-01，r2 复验）：flex 子项默认 min-width:auto，长词/长徽标会把滚动区撑宽 */
+.ma-scroll>*{min-width:0}
 .ma-ask{margin:0;font-size:.82em;color:var(--gold);letter-spacing:.04em}
 .ma-steps{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:3px}
 .ma-step{
@@ -10513,7 +10531,8 @@ html[dir="rtl"] .switch{--knob-travel:calc(2px - 1.34em)}
   padding:.16em .35em;border-radius:var(--r-xs);background:rgb(var(--ink-rgb)/.03);
 }
 .ma-step .st-ico{flex:0 0 auto;font-variant-numeric:tabular-nums}
-.ma-step b{flex:0 0 auto;font-weight:600;color:var(--ink-2)}
+/* 步骤标题允许收缩折行：长标题（尤其 RTL）不再把报告滚动区撑宽（GUI 验收 2026-12-12 r2） */
+.ma-step b{flex:0 1 auto;min-width:0;font-weight:600;color:var(--ink-2)}
 .ma-step[data-st="run"]{color:var(--gold)}
 .ma-step[data-st="run"] b{color:var(--gold)}
 .ma-step[data-st="ok"] .st-ico{color:rgb(var(--ok-rgb))}
@@ -10546,15 +10565,18 @@ html[data-anims="off"] .ma-step[data-st="run"] .st-ico::after{animation:none}
 .ma-busy{display:flex;align-items:center;gap:.6em;margin:.45em 0 0;padding:.42em .7em;
   border:1px solid rgb(var(--gold-rgb)/.38);border-radius:var(--r-md);
   background:rgb(var(--gold-rgb)/.08);font-size:.8em;color:var(--ink-2)}
-.ma-busy-bar{position:relative;flex:0 0 4.4em;height:.36em;border-radius:99px;
+.ma-busy-bar{position:relative;flex:0 1 4.4em;min-width:0;height:.36em;border-radius:99px;
   background:rgb(var(--ink-rgb)/.16);overflow:hidden}
 .ma-busy-bar > i{position:absolute;inset:0 auto 0 0;width:36%;border-radius:99px;background:var(--gold);
   animation:maBusySlide 1.05s var(--ease) infinite}
 @keyframes maBusySlide{from{transform:translateX(-110%)}to{transform:translateX(290%)}}
-.ma-busy-text{line-height:1.5}
+.ma-busy-text{line-height:1.5;min-width:0}
 .ma-report h4{margin:.05em 0 .35em;font-size:.92em;font-weight:600;color:var(--ink);letter-spacing:.05em;display:flex;align-items:center;gap:.5em;flex-wrap:wrap}
 .ma-report p{margin:.25em 0;color:var(--ink-2);font-size:.84em;line-height:1.65}
-.ma-risk{display:inline-block;padding:.1em .55em;border-radius:1em;font-size:.78em;letter-spacing:.12em;border:1px solid currentcolor;white-space:nowrap}
+/* 风险徽标：短标签保持单行；窄容器里允许折行收缩（F-01，r2 复验）——
+   俄语「Недостаточно доказательств」186px 在 360 宽的 .ma-card-top 行里放不下，
+   nowrap + min-width:auto 会把 .ma-zone / .ma-scroll 撑出 12–162px（8 单元 R9-clipped）。 */
+.ma-risk{display:inline-block;padding:.1em .55em;border-radius:1em;font-size:.78em;letter-spacing:.12em;border:1px solid currentcolor;white-space:normal;min-width:0;max-width:100%;overflow-wrap:anywhere}
 .ma-risk.low{color:rgb(var(--ok-rgb))}
 .ma-risk.moderate{color:rgb(var(--warn-rgb))}
 .ma-risk.high{color:rgb(var(--err-rgb))}
@@ -10562,7 +10584,7 @@ html[data-anims="off"] .ma-step[data-st="run"] .st-ico::after{animation:none}
 .ma-risk.insufficient{color:var(--ink-3)}
 .ma-findings{margin:.4em 0 0;padding:.4em 0 0;border-top:1px dashed var(--line);display:flex;flex-direction:column;gap:.3em}
 .ma-findings>div{display:flex;gap:.5em;font-size:.8em;color:var(--ink-2);line-height:1.55}
-.ma-findings .ma-risk{flex:0 0 auto}
+.ma-findings .ma-risk{flex:0 1 auto}
 .ma-meta{margin-top:.5em;font-size:.7em;color:var(--ink-3);line-height:1.7}
 .ma-log{
   margin:0;padding:.45em .55em;max-height:128px;overflow-y:auto;
@@ -10588,7 +10610,8 @@ html[data-anims="off"] .ma-step[data-st="run"] .st-ico::after{animation:none}
 .ma-input::placeholder{color:var(--ink-3)}
 .ma-mini,.ma-go{
   flex:0 0 auto;font:inherit;font-size:.8em;color:var(--ink-2);cursor:pointer;letter-spacing:.08em;
-  padding:.42em .7em;border:1px solid var(--line-strong);border-radius:var(--r-xs);background:rgb(var(--ink-rgb)/.05);
+  /* 纵向内边距设 4px 底线（F-02，r2 复验）：9px 字号下 .42em 只有 3.8px，低于 4px 判据底线；横向不变 */
+  padding:max(4px,.42em) .7em;border:1px solid var(--line-strong);border-radius:var(--r-xs);background:rgb(var(--ink-rgb)/.05);
   transition:border-color var(--t-fast) var(--ease),color var(--t-fast) var(--ease);
 }
 .ma-mini:hover,.ma-mini:focus-visible,.ma-go:hover,.ma-go:focus-visible{border-color:var(--ink-2);color:var(--ink)}
@@ -10664,7 +10687,10 @@ html[data-anims="off"] .ma-step[data-st="run"] .st-ico::after{animation:none}
 .ma-zone[data-state="empty"] > [data-layer="content"],
 .ma-zone[data-state="error"] > [data-layer="skeleton"],
 .ma-zone[data-state="error"] > [data-layer="content"]{display:none}
-.ma-zone > [data-layer="skeleton"][data-keep="1"]{visibility:hidden}
+/* 结算态骨架退出布局：骨架高度只是加载期预估值，高于真实内容时会在卡片底部留下成片空白
+   （实测风险卡组 140px、发现/SDG 各 76px、核验 184px）。结算与"骨架→内容"揭示同帧发生，
+   此时受影响板块基本位于视口下方，故不再保留占位也不会产生可感知位移。 */
+.ma-zone > [data-layer="skeleton"][data-keep="1"]{display:none}
 /* 骨架层 min-height 按各板块实测内容高度取值（em，随字号缩放）：内容更矮时以 visibility:hidden
    继续撑住，内容更高时自然撑开——两种分支板块高度都不回缩，板块之间零位移 */
 .ma-zone > [data-layer="skeleton"]{display:flex;flex-direction:column;gap:.3em;padding:.2em 0;min-height:var(--skel-h,0)}
@@ -10682,7 +10708,11 @@ html[data-anims="off"] .ma-step[data-st="run"] .st-ico::after{animation:none}
 .ma-zone[data-zone="sdg"]{--skel-h:55.6em}
 .ma-zone[data-zone="advice"]{--skel-h:7em}
 .ma-zone[data-zone="chain"]{--skel-h:13.9em}
-.ma-zone[data-zone="audit"]{--skel-h:16.4em}
+/* 核验板块常态只有 1–2 行（"机器校验通过：…全部合格"），骨架占位按实测 3.8em 取值：
+   原值 16.4em 会让加载态占位按 14 条校验项逐行铺开，骨架层自身就有 235px 高。
+   这里同时只保留前两条占位条，避免占位条把卡片撑高（结算后由上面的 data-keep 规则退出布局）。 */
+.ma-zone[data-zone="audit"]{--skel-h:3.8em}
+.ma-zone[data-zone="audit"] > [data-layer="skeleton"] > *:nth-child(n+3){display:none}
 .ma-zone[data-zone="actions"]{--skel-h:2.4em}
 .ma-zone[data-zone="meta"]{--skel-h:8.2em}
 .ma-zone[data-zone="answer"]{--skel-h:4.7em}
@@ -10737,7 +10767,7 @@ html[data-anims="off"] .ma-busy-bar > i{animation:none;width:100%;opacity:.55}
 .blabel .b-risk{display:none;width:.5em;height:.5em;border-radius:50%;margin-inline-start:6px;vertical-align:middle;box-shadow:0 0 6px currentcolor}
 .blabel[data-risk] .b-risk{display:inline-block}
 @media (max-width:767px){
-  .ma-panel{bottom:10px;width:calc(100vw - clamp(32px,4vw,56px));max-height:min(62vh,calc(100% - 20px))}
+  .ma-panel{bottom:10px;width:calc(100vw - clamp(32px,4vw,56px));max-height:min(62vh,calc(100% - 20px),calc(100% - var(--bar-bottom,0px) - 20px))}
   .ma-btn{inset-inline-end:12px;bottom:12px}
   .ma-log{max-height:96px}
 }
@@ -10820,10 +10850,11 @@ html[data-anims="off"] .ma-busy-bar > i{animation:none;width:100%;opacity:.55}
 .ma-sdg-group{border:1px solid var(--line);border-inline-start:3px solid rgb(var(--sdg-rgb)/.75);border-radius:var(--r-xs);padding:.4em .55em;background:rgb(var(--sdg-rgb)/.05)}
 .ma-sdg-group h6{margin:0 0 .2em;font-size:.8em;font-weight:600;color:var(--ink);letter-spacing:.06em;display:flex;gap:.5em;flex-wrap:wrap;align-items:baseline}
 .ma-sdg-group h6 .sdg-ref{font-weight:400;font-size:.86em;color:rgb(var(--sdg-rgb))}
-.ma-sdg-row{display:flex;gap:.5em;font-size:.76em;color:var(--ink-2);line-height:1.6;align-items:baseline}
+/* SDG 对照行允许折行：窄屏 / 长数值（如 1683703 人 · 2023）不再把报告滚动区撑宽（GUI 验收 2026-12-12 r2） */
+.ma-sdg-row{display:flex;flex-wrap:wrap;gap:.5em;font-size:.76em;color:var(--ink-2);line-height:1.6;align-items:baseline}
 .ma-sdg-row .sdg-code{flex:0 0 auto;font-variant-numeric:tabular-nums;color:rgb(var(--sdg-rgb));letter-spacing:.04em}
-.ma-sdg-row .sdg-val{font-variant-numeric:tabular-nums;color:var(--ink)}
-.ma-sdg-row .sdg-tag{flex:0 0 auto;font-size:.86em;color:var(--ink-3);border:1px solid var(--line);border-radius:1em;padding:0 .45em}
+.ma-sdg-row .sdg-val{min-width:0;overflow-wrap:break-word;font-variant-numeric:tabular-nums;color:var(--ink)}
+.ma-sdg-row .sdg-tag{flex:0 1 auto;min-width:0;font-size:.86em;color:var(--ink-3);border:1px solid var(--line);border-radius:1em;padding:0 .45em}
 .ma-sdg-row.is-missing{color:var(--ink-3);font-style:normal}
 .ma-sdg-note{margin:.25em 0 0;font-size:.7em;color:var(--ink-3);line-height:1.6}
 /* 证据链（工具调用轨迹 + 来源）：步骤行的展开视图 */
@@ -10839,6 +10870,11 @@ html[data-anims="off"] .ma-busy-bar > i{animation:none;width:100%;opacity:.55}
 .ma-advice{margin:.3em 0 0;display:flex;flex-direction:column;gap:.3em}
 .ma-advice-row{display:flex;gap:.5em;font-size:.78em;color:var(--ink-2);line-height:1.65}
 .ma-advice-row .adv-hz{flex:0 0 auto;font-weight:600;color:var(--ink)}
+/* 建议行在窄屏不得撑宽报告区（F-01，r2 复验 320×568 预览实测：.adv-hz「Землетрясение · Низкий
+   (Замороженная выборка)」305px > 容器 250px，flex:0 0 auto + min-width:auto 无法收缩）。
+   允许折行并限宽；一行放不下时风险标签与建议正文各占一行，宽屏排版不变。 */
+.ma-advice-row{flex-wrap:wrap}
+.ma-advice-row>*{min-width:0;max-width:100%;overflow-wrap:anywhere}
 
 
 /* 区块说明标签：渲染设置 / 天气 / 汇率 / 列表共用同一种「展签说明体」（HTML 加 .sec-label） */
@@ -11422,6 +11458,29 @@ html[data-theme="light"] .blabel .b-en{color:#a9b3ba}
   .card{padding:14px 14px 16px}
 }
 
+/* ---------- 小屏面板收紧（F-03，r2 复验）：内容区被导航头与底部预留挤到只剩面板高度的 16–34% ----------
+   实测（probe-f03 + 审计 measure）：390×844 竖屏 bar 175px + 底部预留 76px → .views 98px（28%）；
+   844×390 横屏 bar 171–205px + 底部预留 64px → .views 50–121px（16–31%）；320×568 → 104px（40%）。
+   收紧项：① 导航头内边距与行距压缩；② MA 悬浮钮下沉到底部 4px（与 ≤360px 断点一致）、面板底部预留随之由 76/64px 收到 48px；
+   ③ 横屏矮视口另隐藏冗余 crumb 标题（返回钮旁，各视图自带标题）以腾出整行高度；
+   ④ 引导泡 #hint 与 MA 钮同处底部带：居中时在视口宽 ≤387px 会互相遮挡（320×568 实测重叠 26×33px，
+      审计 R5-overlay 的 hint×maBtn 配对因引导泡 7 秒后淡出而测不到），改为贴左 12px，落在面板底部 48px 预留内。
+   **触控目标一律保持 ≥44px**（gui-check M-084 断言，36px 方案会令其回归失败，已弃用）。
+   只动导航头尺寸、底部预留与引导泡位置，不改导航项、视图内容与交互。 */
+@media (max-width:560px){
+  .bar{padding:8px 0 6px;row-gap:4px}
+  .panel{padding-bottom:48px}
+  .ma-btn{bottom:4px}
+  .hint{left:12px;transform:none}
+}
+@media (max-width:1023px) and (max-height:520px) and (orientation:landscape){
+  .bar{padding:6px 0 4px;row-gap:4px}
+  .bar-actions{row-gap:4px}
+  .bar .crumb-title{display:none}
+  .panel{padding-bottom:48px}
+  .ma-btn{bottom:4px}
+}
+
 /* ---------- 大屏 / TV（≥1440px）：字号与间距随视口连续放大（vw 驱动），远距离观看清晰；
    布局仍为百分比流式，等比缩放不空旷不变形；1440px 处仅 +0.5~1px，桌面观感不受影响 ---------- */
 @media (min-width:1440px){
@@ -11713,6 +11772,17 @@ html[data-glass="off"] .ma-btn{color:var(--ink)}
 .ma-card{border-radius:12px}
 .ma-risk{letter-spacing:normal}
 
+/* 智能体抽屉打开时：同位的展签面板整体让位（隐藏，省去玻璃模糊开销）。
+   原规则只写在下方 ≥1024px 块内；复验轮发现堆叠布局（≤900px）下展签面板不隐藏，抽屉上沿会从展签标题
+   中间切过露出半行（D-10），且抽屉按 --bar-bottom（堆叠布局下展签导航头在视口中部，约 636px）预留后
+   只剩约 300px 高，报告区被压到 30–87px、44px 高的动作按钮永远无法完整滚入视口导致打印按钮点不到
+   （D-11）。故提升为全局规则，并在堆叠布局下解除抽屉的导航头预留。 */
+body:has(#maPanel:not([hidden])) .panel,
+body:has(#maPanel:not([hidden])) .panel .view{visibility:hidden}
+@media (max-width:900px){
+  body:has(#maPanel:not([hidden])) .ma-panel{max-height:min(76vh,700px)}
+}
+
 /* ---------- 桌面（≥1024px）：全屏舞台 + 右侧悬浮面板 ---------- */
 @media (min-width:1024px){
   #app{display:block;position:relative}
@@ -11739,8 +11809,6 @@ html[data-glass="off"] .ma-btn{color:var(--ink)}
   }
   .toasts{inset-inline-end:calc(var(--panel-w) + var(--float-gap) * 2);bottom:calc(clamp(16px,2.4vh,26px) + 58px)}
   .ma-panel{background:rgb(var(--panel-rgb)/.95)}
-  /* 智能体抽屉打开时：同位的展签面板让位（隐藏，省去玻璃模糊开销） */
-  body:has(#maPanel:not([hidden])) .panel{visibility:hidden}
   .godseye{z-index:5}
   /* 上帝视角激活时：普通展签面板（fixed，z-index:10）与 GE 控制面板同位，必须让位；
      否则桌面端 GE 图层面板/控制开关整体被其覆盖，鼠标点击无法命中（移动端无此固定浮层） */
@@ -11777,19 +11845,48 @@ html[dir="rtl"] .nav-back svg,html[dir="rtl"] .ne-arrow{scale:-1 1}
   .bar-actions #btnSpin{display:none}
   .ma-btn{bottom:4px;inset-inline-end:8px}
 }
-/* 844/390 等窄屏 MA 抽屉上沿会切过 crumb 标题：只隐藏被裁切的标题，保留布局空间。 */
-@media (max-width:899px){
-  body:has(#maPanel:not([hidden])) .crumb-title{visibility:hidden}
-}
-/* 日地视角：平板/桌面窄舞台隐藏装饰性节气标记，避免与太阳胶囊互叠；
-   320 极窄屏再隐藏节气与底部太阳直射行；390 竖屏标签不重叠，保留完整信息。 */
-@media (min-width:768px) and (max-width:1600px){
+/* MA 抽屉上沿不再切过导航头：抽屉按 --bar-bottom 预留顶部间距（见 .ma-panel 的 max-height），
+   原先"隐藏被压住的 crumb 标题与操作钮"的兜底规则已随之撤除——导航控件在抽屉打开时保持可见可点 */
+/* 日地视角：所有 ≤1600 的舞台都隐藏装饰性节气标记——390 竖屏实测「秋分」与太阳胶囊重叠 67px²，
+   240–360 极窄屏再隐藏底部太阳直射行 */
+@media (max-width:1600px){
   .orbit-labels .ol-mark{display:none}
 }
 @media (max-width:360px){
-  .orbit-labels .ol-mark{display:none}
   #sunInfo{display:none}
 }
+/* ---------- 320×568 极窄屏：舞台只有约 160–216px 高且被 HUD 占满，容纳不下第二样东西 ----------
+   r2 复验（F-04/F-05/F-06）：抽屉打开、通知出现、行星卡打开时，舞台 HUD 一律让位——
+   否则可点控件会被"可见但不可点"地盖住（R8-controls / R5-occlusion / R5-overlay）。
+   与"抽屉打开时展签面板让位"同一套语言；关闭抽屉 / 通知退场 / 关闭卡片后自动恢复。 */
+@media (max-width:360px){
+  body:has(#maPanel:not([hidden])) .stage-hud,
+  body:has(.toast:not(.hide)) .stage-hud,
+  body:has(#planetCard:not([hidden])) .stage-hud{visibility:hidden}
+  /* 通知栈锚到舞台顶部（不再用固定 +84px 猜 HUD 高度），且只保留最新一条：栈高 120px → 约 55px */
+  .toasts{top:calc(var(--banner-h,0px) + 6px);bottom:auto;width:calc(100vw - 16px);max-width:none}
+  .toasts .toast:not(:last-child){display:none}
+  /* F-06 根因（probe-f06 实测）：320×568 + file:// 横幅时舞台仅 160px，HUD 四行 138px 占满，
+     行星标签全部 visibility:hidden → 点不到行星 → 行星卡流程中断。收紧 HUD（字号/内边距/间距），
+     把舞台下半部让给行星与标签；控件高度仍 ≥24px（触控 AA 下限）。 */
+  .stage-hud{top:8px;inset-inline-start:8px;gap:4px;max-width:calc(100% - 16px)}
+  .stage-hud .hud-btn{padding:6px 9px;font-size:11px}
+  .stage-hud .time-chip{padding:4px 8px;font-size:11px}
+  .stage-hud .view-seg{padding:2px}
+}
+/* F-06 根因（probe-f06 / probe-f06b 实测）：320×568 + file:// 横幅时舞台仅 160px，HUD 三行 89px，
+   行星标签只能挤进 57px 的窄带，木星等 6 个标签全部 visibility:hidden → 点不到行星 → 行星卡流程中断。
+   舞台不足以同时容纳 HUD 与标签时（≤360px 且视口高 ≤600px），日地视角只保留视角切换，
+   时间胶囊 / 播放一年 / 矮行星 / 回到现在 让位给行星与标签；更宽或更高的视口不受影响。 */
+@media (max-width:360px) and (max-height:600px){
+  html[data-orbit-ui="on"] .stage-hud .time-chip,
+  html[data-orbit-ui="on"] .stage-hud #btnYear,
+  html[data-orbit-ui="on"] .stage-hud #btnDwarf,
+  html[data-orbit-ui="on"] .stage-hud #btnNow{display:none}
+}
+/* 行星卡不得超出舞台（F-06）：320×568 + file:// 横幅时舞台仅 161px，卡片约 200px 会被 overflow 裁掉；
+   限高后内容超长时在卡内滚动，不删内容 */
+.planet-card{max-height:calc(100% - 16px);overflow:auto}
 </style>
 <script>
 /* 加载兜底：超时或运行异常时给出明确提示 */
@@ -106485,6 +106582,9 @@ function refreshLanguageUI() {
   if (typeof geRefreshLanguage === 'function') geRefreshLanguage();
   if (typeof maRefreshLanguage === 'function') maRefreshLanguage();
   refreshToasts();
+  /* 语言切换可能改变文本方向（RTL）与导航头高度：重算舞台视窗偏移与 MA 抽屉让位（GUI 验收 2026-12-12 r2） */
+  if (typeof resizeRenderer === 'function') resizeRenderer();
+  if (typeof syncBarBottom === 'function') syncBarBottom();
 }
 
 let I18N_APPLYING = 0;
@@ -106879,27 +106979,33 @@ async function mountRenderer(forceWebGL) {
   return mode;
 }
 
-/* 悬浮面板（桌面改版布局）遮住舞台右侧的宽度：面板 position:fixed 时按其左缘计算，否则为 0 */
+/* 悬浮面板（桌面改版布局）遮住舞台一侧的宽度：面板 position:fixed 时按其贴近舞台的一缘计算，否则为 0。
+   RTL 下面板改到左缘：遮挡宽度取"面板右缘 → 舞台左缘"，并记下方向（S.stageOccSide）供视窗偏移取符号
+   （GUI 验收 2026-12-12 r2：原实现固定按"面板在右"计算，RTL 下场景被整块推到面板下方） */
 function stageOcclusion(w) {
   const p = EL.panelEl;
   if (!p || getComputedStyle(p).position !== 'fixed') return 0;
   const sr = EL.stage.getBoundingClientRect();
   const pr = p.getBoundingClientRect();
   const gap = 16;
-  return clamp(sr.right - pr.left + gap, 0, w * 0.6);
+  const rtl = getComputedStyle(document.documentElement).direction === 'rtl';
+  S.stageOccSide = rtl ? -1 : 1;
+  return clamp(rtl ? pr.right - sr.left + gap : sr.right - pr.left + gap, 0, w * 0.6);
 }
 function resizeRenderer() {
   if (!S.renderer || !EL.stage) return;
   const w = Math.max(1, EL.stage.clientWidth);
   const h = Math.max(1, EL.stage.clientHeight);
   S.renderer.setSize(w, h, false);
-  /* 视窗偏移：投影中心右移 occ/2 → 场景整体左移，地球居中于面板左侧可视区（拾取 / 标签投影同用该投影矩阵） */
+  /* 视窗偏移：LTR 投影中心右移 occ/2 → 场景整体左移；RTL 面板在左，符号取反 → 场景整体右移。
+     地球始终居中于面板未遮挡的可视区（拾取 / 标签投影同用该投影矩阵） */
   const occ = stageOcclusion(w);
   S.stageOcc = occ;
+  const side = S.stageOccSide || 1;
   ROOT.style.setProperty('--stage-occ', occ.toFixed(0) + 'px');
   if (S.camera) {
     S.camera.aspect = w / h;
-    if (occ > 0) S.camera.setViewOffset(w, h, occ / 2, 0, w, h);
+    if (occ > 0) S.camera.setViewOffset(w, h, side * occ / 2, 0, w, h);
     else if (S.camera.view) S.camera.clearViewOffset();
     S.camera.updateProjectionMatrix();
   }
@@ -107321,8 +107427,20 @@ function updateOrbitFx() {
       EL.olSun.style.transform = 'translate3d(' + (cx - lw / 2).toFixed(1) + 'px,' + top.toFixed(1) + 'px,0)';
     }
   }
+  /* 节气标注：标签向远离太阳的一侧展开——长文案（如 ru）以锚点居中会压到太阳标签上
+     （GUI 验收 2026-12-12 r2 D-08）；该侧会出画时退回居中 */
+  const sr = EL.stage.getBoundingClientRect();
+  v.set(S.sunPos.x, S.sunPos.y, S.sunPos.z).project(S.camera);
+  const sunCx = (v.x + 1) / 2 * w;
   (S.orbitMarks || []).forEach((m, k) => {
-    place(EL.olMarks[k], S.sunPos.x + m.position.x, S.sunPos.y + m.position.y, S.sunPos.z + m.position.z);
+    const el = EL.olMarks[k];
+    place(el, S.sunPos.x + m.position.x, S.sunPos.y + m.position.y, S.sunPos.z + m.position.z);
+    if (!el || el.style.visibility !== 'visible') return;
+    const r = el.getBoundingClientRect();
+    const ax = (r.left + r.right) / 2 - sr.left;
+    const side = ax >= sunCx ? 1 : -1;
+    const fits = side > 0 ? ax + r.width <= w - 6 : ax - r.width >= 6;
+    el.style.translate = (fits ? (side > 0 ? '0' : '-100%') : '-50%') + ' 8px';
   });
 }
 
@@ -107334,15 +107452,18 @@ for (const el of EL.olPlanets) PLANET_LABEL[el.dataset.planet] = el;
 
 function planetName(p) { return T('orbit.' + p.id, p.id); }
 
-/* 舞台可视区宽度：右侧被悬浮面板遮住的部分不算（与 orbitAspect 同一口径） */
+/* 舞台可视区宽度：被悬浮面板遮住的部分不算（与 orbitAspect 同一口径） */
 function orbitViewW() { return (EL.stage ? EL.stage.clientWidth : 0) - (S.stageOcc || 0); }
+/* 舞台可视区左缘：LTR 面板在右 → 0；RTL 面板在左 → 遮挡宽度（标签与信息卡片据此让开面板，GUI 验收 2026-12-12 r2） */
+function orbitViewX() { return S.stageOccSide === -1 ? (S.stageOcc || 0) : 0; }
 
 /* 天体世界坐标 → 舞台 CSS 像素；在相机背后或远离画面时返回 null */
 function orbitScreenPos(pos, out) {
   out.set(pos.x, pos.y, pos.z).project(S.camera);
   if (!(out.z < 1)) return null;
   const x = (out.x + 1) / 2 * EL.stage.clientWidth, y = (1 - out.y) / 2 * EL.stage.clientHeight;
-  return (x > -40 && x < orbitViewW() + 40 && y > -40 && y < EL.stage.clientHeight + 40) ? { x: x, y: y } : null;
+  const vx = orbitViewX();
+  return (x > vx - 40 && x < vx + orbitViewW() + 40 && y > -40 && y < EL.stage.clientHeight + 40) ? { x: x, y: y } : null;
 }
 
 /* 标签避让的固定障碍（舞台坐标矩形）：太阳 / 节气标注、HUD、信息卡片 */
@@ -107383,7 +107504,7 @@ function updatePlanetUi() {
   if (!bodies) return;
   const v = updatePlanetUi.v || (updatePlanetUi.v = new S.THREE.Vector3());
   const p = updatePlanetUi.p || (updatePlanetUi.p = new S.THREE.Vector3());
-  const w = EL.stage.clientWidth, h = EL.stage.clientHeight, vw = orbitViewW();
+  const w = EL.stage.clientWidth, h = EL.stage.clientHeight, vw = orbitViewW(), vx = orbitViewX();
   const halfTan = Math.tan(S.camera.fov * DEG / 2);
   const tween = !!S.viewTween;
   const sr = EL.stage.getBoundingClientRect();
@@ -107432,7 +107553,7 @@ function updatePlanetUi() {
       if (ring > 0) cands.push([it.x - diag - lw, it.y - diag - lh], [it.x + diag, it.y - diag - lh], [it.x - diag - lw, it.y + diag], [it.x + diag, it.y + diag]);
       for (const [l, top] of cands) {
         const r = { l: l, r: l + lw, t: top, b: top + lh };
-        if (r.l < 6 || r.r > vw - 6 || r.t < 6 || r.b > h - 6) continue;
+        if (r.l < vx + 6 || r.r > vx + vw - 6 || r.t < 6 || r.b > h - 6) continue;
         if (obstacles.some((o) => r.l < o.r && r.r > o.l && r.t < o.b && r.b > o.t)) continue;
         rect = r;
         break;
@@ -107456,7 +107577,7 @@ function updatePlanetUi() {
        不能留在默认 (0,0)，否则会盖住整排顶栏按钮 */
     const cw0 = card.offsetWidth, ch0 = card.offsetHeight;
     const hudB0 = EL.hud ? EL.hud.getBoundingClientRect().bottom - sr.top : 12;
-    const x0 = Math.max(12, vw - cw0 - 12);
+    const x0 = Math.max(vx + 12, vx + vw - cw0 - 12);
     const y0 = Math.min(Math.max(hudB0 + 8, 12), Math.max(12, h - ch0 - 12));
     card.style.transform = 'translate3d(' + x0.toFixed(1) + 'px,' + y0.toFixed(1) + 'px,0)';
     return;
@@ -107465,12 +107586,16 @@ function updatePlanetUi() {
   let x, y;
   if (vw < 640) {
     const hudB = EL.hud.getBoundingClientRect().bottom - sr.top;
-    x = (w - cw) / 2;
-    y = clamp(h - ch - 64, hudB + 8, h - ch - 12);
+    x = vx + (vw - cw) / 2;
+    /* 先求安全上界再夹取：HUD 底边低于舞台可用底边时（下界 > 上界）不能取下界，
+       否则卡片整体落到舞台之下被 overflow 裁掉（F-06，r2 复验：320×568 + file:// 横幅） */
+    const hi = Math.max(12, h - ch - 12);
+    const lo = Math.min(hudB + 8, hi);
+    y = clamp(h - ch - 64, lo, hi);
   } else {
     x = sb.screen.x + Math.max(sb.px, 14) + 24;
-    if (x + cw > vw - 12) x = sb.screen.x - Math.max(sb.px, 14) - 24 - cw;
-    x = clamp(x, 12, Math.max(12, vw - cw - 12));
+    if (x + cw > vx + vw - 12) x = sb.screen.x - Math.max(sb.px, 14) - 24 - cw;
+    x = clamp(x, vx + 12, Math.max(vx + 12, vx + vw - cw - 12));
     y = clamp(sb.screen.y - ch / 2, 12, Math.max(12, h - ch - 12));
   }
   card.style.transform = 'translate3d(' + x.toFixed(1) + 'px,' + y.toFixed(1) + 'px,0)';
@@ -107636,6 +107761,38 @@ function bindPlanetUi() {
     window.i18next.on('languageChanged', () => { if (S.orbitSel) renderPlanetCard(ORBIT.byId(S.orbitSel)); });
   }
 }
+
+/* 双指捏合兜底（D-12）：OrbitControls 只绑画布，手指落在舞台内 DOM 控件（行星标签等）上的那次 pointerdown
+   它收不到，整次捏合随之失效——GUI 验收 2026-12-12 M-150 实证：390×844 下舞台中心正好压着金星标签，
+   张开/合拢相机距离纹丝不动（同一手势改在画布空白处则 18208→1250 连续推进）。
+   这里在 stage 捕获阶段补一次"仅当第二根手指落下时"的转发：把落在非画布元素上的指针（含先落下的那根）
+   以同一 pointerId 合成 pointerdown 派发到画布，交给 OrbitControls 走原生双指缩放，缩放曲线/夹取/阻尼不变。
+   单指点按标签的行为完全不变（不足两指不介入，转发后画布接管该指针的 pointerup，捏合本就不该触发点选）；
+   仅对 OrbitControls 生效——内置回退控制器没有捏合语义，转发只会把标签上的单指拖拽变成旋转，故不转发。 */
+function bindStagePinchForward() {
+  const stage = EL.stage;
+  if (!stage) return;
+  const live = new Map(); /* pointerId -> {x, y, off}，off = 按下时落在非画布元素上 */
+  stage.addEventListener('pointerdown', (e) => {
+    if (e.pointerType !== 'touch' || !e.isTrusted) return; /* 合成事件不回灌，避免自激 */
+    live.set(e.pointerId, { x: e.clientX, y: e.clientY, off: !!e.target && e.target !== S.canvas });
+    if (live.size !== 2) return;
+    if (ROOT.getAttribute('data-controls') !== 'orbit' || !S.controls || !S.controls.enabled || S.viewTween || !S.canvas) return;
+    if (![...live.values()].some((p) => p.off)) return; /* 两根都在画布上：OrbitControls 本就收得到 */
+    const first = live.keys().next().value;
+    for (const [id, p] of live) {
+      if (!p.off) continue;
+      S.canvas.dispatchEvent(new PointerEvent('pointerdown', {
+        pointerId: id, pointerType: 'touch', isPrimary: id === first, button: 0, buttons: 1,
+        clientX: p.x, clientY: p.y, bubbles: true, cancelable: true, composed: true,
+      }));
+    }
+  }, true);
+  const end = (e) => { live.delete(e.pointerId); };
+  stage.addEventListener('pointerup', end, true);
+  stage.addEventListener('pointercancel', end, true);
+}
+bindStagePinchForward();
 
 /* --------------------------------------------------------------- 时间与视角控件 */
 const MA_SEASON_KEYS = ['spring', 'summer', 'autumn', 'winter'];
@@ -116641,6 +116798,26 @@ async function maSubmit(text, opts) {
 }
 
 /* --------------------------------------------------------- 面板装配与订阅 */
+/* 导航头底边（视口坐标）写入 --bar-bottom：MA 抽屉据此预留顶部间距，抽屉上沿不切过导航头控件。
+   导航头位置随视口 / 语言 / 展签内容变化，故监听 resize、scroll 与 .bar / .panel 的尺寸变化（GUI 验收 2026-12-12 r2） */
+function syncBarBottom() {
+  const bar = document.querySelector('.bar');
+  const bottom = bar ? Math.max(0, Math.round(bar.getBoundingClientRect().bottom)) : 0;
+  const root = document.documentElement;
+  const next = bottom + 'px';
+  if (root.style.getPropertyValue('--bar-bottom') !== next) root.style.setProperty('--bar-bottom', next);
+}
+window.addEventListener('resize', syncBarBottom, { passive: true });
+window.addEventListener('scroll', syncBarBottom, { passive: true });
+if (typeof ResizeObserver === 'function') {
+  const barRO = new ResizeObserver(syncBarBottom);
+  const barEl = document.querySelector('.bar');
+  const panelEl = document.querySelector('.panel');
+  if (barEl) barRO.observe(barEl);
+  if (panelEl) barRO.observe(panelEl);
+}
+syncBarBottom();
+
 function maTogglePanel(force) {
   const panel = EL.maPanel;
   if (!panel) return;
@@ -116648,6 +116825,7 @@ function maTogglePanel(force) {
   panel.hidden = !open;
   if (EL.maBtn) EL.maBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
   if (open) {
+    syncBarBottom();
     maRenderArchives();
     maBus.emit('ask', '');
     announce(T('ma.panel.opened', '智能体面板已打开'));
