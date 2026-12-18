@@ -51,6 +51,7 @@ const LIBRARIES = [
     base: 'vendor/three/0.185.0',
     origin: 'https://cdn.jsdelivr.net/npm/three@0.185.0/',
     files: [
+      { rel: 'LICENSE', url: 'https://unpkg.com/three@0.185.0/LICENSE' },
       { rel: 'build/three.webgpu.js', deep: true },
       { rel: 'build/three.module.js', deep: true },
       { rel: 'examples/jsm/controls/OrbitControls.js', deep: true },
@@ -111,6 +112,22 @@ const LIBRARIES = [
       marker: 'index.min.js',
       extract: [
         { from: 'package/index.min.js', to: 'index.min.js' },
+        { from: 'package/LICENSE', to: 'LICENSE' },
+      ],
+    },
+  },
+  {
+    id: 'uplot', version: '1.6.32', license: 'MIT',
+    base: 'vendor/uplot/1.6.32',
+    origin: 'https://registry.npmjs.org/uplot/-/uplot-1.6.32.tgz',
+    runtimeDependencies: '无',
+    tarball: {
+      urls: ['https://registry.npmjs.org/uplot/-/uplot-1.6.32.tgz'],
+      integrity: 'sha512-KIMVnG68zvu5XXUbC4LQEPnhwOxBuLyW1AHtpm6IKTXImkbLgkMy+jabjLgSLMasNuGGzQm/ep3tOkyTxpiQIw==',
+      minBytes: 1000, marker: 'uPlot.iife.min.js',
+      extract: [
+        { from: 'package/dist/uPlot.iife.min.js', to: 'uPlot.iife.min.js' },
+        { from: 'package/dist/uPlot.min.css', to: 'uPlot.min.css' },
         { from: 'package/LICENSE', to: 'LICENSE' },
       ],
     },
@@ -448,7 +465,7 @@ async function main() {
     for (const f of lib.files) {
       const abs = path.join(libDir, ...f.rel.split('/'));
       const rel = `${lib.base}/${f.rel}`;
-      const url = `${lib.origin}${f.rel}`;
+      const url = f.url || `${lib.origin}${f.rel}`;
       /* 复用命中时不得跳过下方 deep 块：newEntries 每轮从空重建，一旦 continue，
        * 该文件递归发现的相对依赖（如 three.core.js）就整条掉出基线，且 --check 只遍历 lock 而永不复核它。 */
       let buf = null;
@@ -524,7 +541,7 @@ async function writeVendorsMd(lock) {
   const rows = LIBRARIES.map((lib) => {
     const files = Object.keys(lock.entries).filter((r) => r.startsWith(lib.base + '/'));
     const bytes = files.reduce((s, r) => s + (lock.entries[r].bytes || 0), 0);
-    const key = files.find((r) => /Cesium\.js$|three\.webgpu\.js$|satellite\.min\.js$|pbf\.min\.js$|i18next\.min\.js$|index\.min\.js$/.test(r));
+    const key = files.find((r) => /Cesium\.js$|three\.webgpu\.js$|satellite\.min\.js$|pbf\.min\.js$|i18next\.min\.js$|index\.min\.js$|uPlot\.iife\.min\.js$/.test(r));
     return `| ${lib.id} | ${lib.version} | ${lib.license} | ${files.length} | ${(bytes / 1048576).toFixed(1)} MB | \`${key}\` | \`${(lock.entries[key] || {}).sha256 || ''}\` |`;
   });
   const tarballRows = Object.entries(lock.tarballs || {}).map(([name, meta]) =>
@@ -535,7 +552,7 @@ async function writeVendorsMd(lock) {
 > 本文件由 \`node work/fetch-vendor.mjs\` 自动生成；基线校验：\`node work/fetch-vendor.mjs --check\`（零网络，逐文件 SHA-256 复核）。
 > 供应链基线：\`vendor-lock.json\`（${Object.keys(lock.entries).length} 个文件 / ${(totalBytes / 1048576).toFixed(1)} MB / 生成于 ${lock.generated_at}）。
 > 主版本的 CDN 仅为页面端次要镜像（锁定同版本，见 index.html importmap 与 CFG *_MIRROR 常量）；单文件预览版禁用 CDN 回退。分发与运行以本目录为准。
-> i18next 与 auto-animate 仅使用官方 npm registry tarball（无 CDN、无运行时依赖）；下载时校验 registry SRI，并锁定 tarball SHA-256。
+> i18next、auto-animate 与 uPlot 仅使用官方 npm registry tarball（无 CDN、无运行时依赖）；下载时校验 registry SRI，并锁定 tarball SHA-256。
 
 | 库 | 版本 | 许可 | 文件数 | 体积 | 关键文件 | 关键文件 SHA-256 |
 |---|---|---|---|---|---|---|
@@ -543,16 +560,18 @@ ${rows.join('\n')}
 
 ## 来源
 
-- three 0.185.0：https://cdn.jsdelivr.net/npm/three@0.185.0/（build/three.webgpu.js、build/three.module.js、examples/jsm/controls/OrbitControls.js 及其相对依赖，自动发现）
+- three 0.185.0：https://cdn.jsdelivr.net/npm/three@0.185.0/（LICENSE 来自 https://unpkg.com/three@0.185.0/LICENSE ，其余为 build/three.webgpu.js、build/three.module.js、examples/jsm/controls/OrbitControls.js 及其相对依赖，自动发现）
 - Cesium 1.124.0：npm tarball（https://registry.npmjs.org/cesium/-/cesium-1.124.0.tgz，兜底镜像 registry.npmmirror.com），仅解出 \`package/Build/Cesium\`（含 Workers/Assets/ThirdParty）
 - satellite.js 6.0.2：https://cdn.jsdelivr.net/npm/satellite.js@6.0.2/dist/satellite.min.js
 - pbf 3.3.0：https://cdn.jsdelivr.net/npm/pbf@3.3.0/dist/pbf.min.js
 - i18next 27.2.7：MIT，无运行时依赖；官方 npm tarball https://registry.npmjs.org/i18next/-/i18next-27.2.7.tgz，仅解出 \`package/dist/umd/i18next.min.js\` 与 \`package/LICENSE\` 到 \`vendor/i18next/27.2.7/\`
 - auto-animate 0.10.2（@formkit/auto-animate）：MIT，无运行时依赖；官方 npm tarball https://registry.npmjs.org/@formkit/auto-animate/-/auto-animate-0.10.2.tgz，仅解出 \`package/index.min.js\`（ESM，导出 autoAnimate / getTransitionSizes）与 \`package/LICENSE\` 到 \`vendor/auto-animate/0.10.2/\`
 
+- uPlot 1.6.32：MIT，https://registry.npmjs.org/uplot/-/uplot-1.6.32.tgz，提取 IIFE、CSS、LICENSE，主版本从本地载入，单文件预览内联。
+
 ## Tarball 完整性校验
 
-\`vendor-lock.json\` 的 \`tarballs\` 固定 registry integrity（SRI）与 tarball SHA-256；i18next 每次下载均校验 SRI，已有 SHA-256 基线时亦须一致。
+\`vendor-lock.json\` 的 \`tarballs\` 固定 registry integrity（SRI）与 tarball SHA-256；表中各包每次下载均校验 SRI，已有 SHA-256 基线时亦须一致。
 
 | 包 | 官方来源 | registry integrity | tarball SHA-256 | bytes |
 |---|---|---|---|---|

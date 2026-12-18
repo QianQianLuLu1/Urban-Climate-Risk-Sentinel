@@ -3,7 +3,7 @@
  *
  * 驱动 serve.mjs（GE_RECORD_SAMPLES=1）对真实上游发起一轮完整请求，把 JSON/纯文本响应冻结为
  * data/samples/upstream/ 固定样例 + manifest.json，供离线演示模式（GE_OFFLINE=1 / --offline /
- * ?offline=1 / 独立运行版）重放；重放时时间戳由 serve.mjs 统一重锚定到当前。
+ * ?offline=1 / 独立运行版）重放；重放保留原始日期和采集时间。
  * 录制走 serve.mjs 的真实核心代码（weather/rates/climate core）→ 上游 URL 天然一致，零猜测。
  *
  * 用法：
@@ -75,7 +75,7 @@ export function coverageGaps(manifest) {
     if (req.perCity) {
       const missing = ALL_CITIES.filter((id) => {
         const c = climateTest.CLIMATE_CITIES.get(id);
-        return !hit.some((r) => r.lat != null && Math.abs(r.lat - c.lat) < 1e-3 && Math.abs(r.lon - c.lon) < 1e-3);
+        return !hit.some((r) => r.lat != null && r.lat === c.lat && r.lon === c.lon);
       });
       if (missing.length) gaps.push(`${req.label}: 缺 ${missing.join('/')}`);
     } else if (hit.length < (req.min || 1)) {

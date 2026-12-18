@@ -4,17 +4,23 @@
 
 ## 项目概述
 
-单页交互式三维地球展厅，提供八城天气与汇率、全球首都浏览、日地视角、上帝视角（GE）和气候智能体（MA）。主版本为 `index.html` 单文件前端（内联 CSS 与 JavaScript），由 `serve.mjs` 提供静态托管和 API 代理；天气、汇率、气候风险、LLM 四组核心同时供 Node 与 Supabase Edge Function 使用。
+单页交互式三维地球展厅，提供精选八城、世界首都、中国全境、城市天气与汇率、历史气候事件回放、日地视角、上帝视角（GE）和气候智能体（MA）。主版本为 `index.html` 单文件前端（内联 CSS 与 JavaScript），由 `serve.mjs` 提供静态托管和 API 代理；天气、汇率、气候风险、LLM 四组核心同时供 Node 与 Supabase Edge Function 使用。
 
 - 前端无框架、无 npm 运行时依赖；开发脚本见 `package.json`。根 `package.json` 的 `dependencies`/`devDependencies` 恒为空，`node serve.mjs` 在任何干净 clone 上都不需要 `npm install`。
-- 唯一例外是 `work/gui/`：三个 GUI runner 经 `createRequire` 加载 playwright，该目录提供独立 `package.json` + `package-lock.json`（Apache-2.0，精确版本）。一次性安装 `cd work/gui && npm ci && npx playwright install chromium`，该命令不进 `npm start`、不进 `npm run verify`。
-- Three.js 0.185.0、Cesium 1.124.0、satellite.js 6.0.2、pbf 3.3.0、i18next 27.2.7 以本地 `vendor/` 为主路径；供应链基线见 `vendor/vendor-lock.json` 与 `vendor/VENDORS.md`。
+- 唯一例外是 `work/gui/`：浏览器验收脚本 经 `createRequire` 加载 playwright，该目录提供独立 `package.json` + `package-lock.json`（Apache-2.0，精确版本）。一次性安装 `cd work/gui && npm ci && npx playwright install chromium`，该命令不进 `npm start`、不进 `npm run verify`。
+- Three.js 0.185.0、Cesium 1.124.0、satellite.js 6.0.2、pbf 3.3.0、i18next 27.2.7、auto-animate 0.10.2、uPlot 1.6.32 以本地 `vendor/` 为主路径；供应链基线见 `vendor/vendor-lock.json` 与 `vendor/VENDORS.md`。
 - 六语资源为 `src/locales/{ar,zh,en,fr,ru,es}.json`；`resources.generated.js` 由 `work/build-locales.mjs` 生成，不手工编辑。
-- 城市与边界数据内联于 `index.html` 的 `data-cities`、`data-capitals`、`data-geo`；冻结样例与 SDG 快照分别位于 `data/samples/`、`data/climate/`。
+- 精选八城、世界首都和底图分别内联于 `data-cities`、`data-capitals`、`data-geo`。`data/china/` 保存中国代表点，`data/events/` 保存历史事件，`data/relief/` 保存降采样高程。冻结样例和 SDG 快照继续使用 `data/samples/` 与 `data/climate/`。
 - 主版本需 Node.js 18+；服务器只监听 `127.0.0.1`，不监听所有网卡。
 - 哪些模块必须自持、哪些该换成开源实现：见 `SELF-OWNED.md`（保留自研清单与反例判据）。改动自研边界时，本文件、`SELF-OWNED.md`、`vendor/VENDORS.md` 三处同步。
 
 ## 当前架构
+
+### 城市范围与历史回放
+
+- `index.html` 内的 `atlas-core` 负责统一地点身份、UTC 时间轴、来源对比、回放定位和 CSV。中国全境提供 34 个分组和 418 个地点。港澳局部图用等距圆柱投影近似，保持代表点相对位置，省略行政边界。北京共用 `beijing`，内地其他地点使用 `cn-` 加六位代码，港澳台使用本地稳定标识。新地点以目录代表点发送经纬度。冷启动只需读取目录和事件索引，各案例独立加载。
+- 气候事件回放共用 Three.js 地球和原天文时钟。uPlot 负责时序绘制。明确的回放请求在本地定位，无法匹配时列出可用案例。只读 `history_evidence` 返回 `historical`、`background` 和空等级。模型值、站点记录和台风定点分开显示。缺测保留空值，禁止跨城市回填。时间轴不写档案、不计入当前城市评级。
+- 单文件预览由 `work/build-standalone.mjs` 内联名录、事件、地形、uPlot 和第三方许可。数据维护和来源见 [data/ATLAS.md](data/ATLAS.md)。修改内联输入后先运行 `npm run build:preview`。
 
 ### 渲染与预览
 
@@ -56,12 +62,15 @@
 | 黄昏线 | `earth.term` | `earth.term` | `on` / `off` |
 | 显示太阳 | `earth.sun` | `earth.sun` | `on` / `off` |
 | 上帝视角 | `earth.godseye` | `earth.godseye` | `on` / `off` |
-| 界面动效 | `earth.anims` | `earth.anims` | `on` / `off` |
-| 玻璃质感 | `earth.glass` | `earth.glass` | `on` / `off` |
+| 动态效果 | `earth.anims` | `earth.anims` | `on` / `off` |
+| 高级材质 | `earth.glass` | `earth.glass` | `on` / `off` |
+| 材质强度 | `earth.glassLevel` | `earth.glassLevel` | `realistic`（真实） / `natural`（自然，默认） / `soft`（柔和） |
 | 浅色模式 | `earth.light` | `earth.light` | `on` / `off` |
 | 写实行星贴图 | `earth.ptex` | `earth.ptex` | `on` / `off`（默认 off；离线预览版未内置素材，开关给出不可用提示并保持风格贴图） |
 | 上帝视角会话与偏好 | `ge_style`、`ge_starlink`、`ge_radar_alpha`、`ge_imagery_date`、`ge_route_kind`、`ge_cockpit`、`ge_detect`、`ge_tour` | 同名加前缀 | 视觉风格、星链选装、雷达透明度、影像日期、路线方式、座舱跟随、检测视图、巡检进度 |
 | 智能体偏好与档案 | `ma_provider`、`ma_tts`、`ma_profiles` | `earth.ma_provider`、`earth.ma_tts`、`earth.ma_profiles` | provider 选择、播报开关、研判档案数组 |
+
+首帧和运行时共用材质偏好。首次访问默认开启高级材质，系统要求降低透明度时自动关闭，用户手动选择优先。缺少 `backdrop-filter` 支持时锁定为实色。关闭材质保留强度，非法强度回退自然。系统要求减少动态效果时暂停界面动画和点触光感，系统偏好恢复后按原有选择显示。自动变化均不写入存储。
 
 档案持久化只有 `earth.ma_profiles` 一个键，不存在 `ma_archives`。
 
@@ -72,7 +81,7 @@
 - GE 由 `GE_LAYER_DEFS` 注册当前 14 层，`GE_LOADERS` 分发加载；Cesium 与 Three.js 舞台互斥。GE 需要 WebGL2，预览版不提供 GE。
 - GE 另提供六种视觉风格、航线巡检、座舱跟随与检测视图，图层与视角状态可生成 `#ge_share=` 分享链接复原（分享链接 v1 按图层 id 编码，见 `LICENSE-NOTES.md` 第四节）。语音问答由 `GE_VOICE_TOOLS` 注册 21 个工具，并带数量自测断言。
 - GE 图层状态按数组下标持久化于 `ge_layers_v2`；新增图层只能追加表尾，不得重排或删除既有项。
-- MA 工具注册表 `MA_TOOLS` 当前有 14 个工具：九个气候工具、`globe_fly_to`、`globe_mark_risk`、`globe_reset_view`、`profile_save`、`profile_query`。
+- MA 工具注册表 `MA_TOOLS` 当前有 15 个工具，包括九个气候工具、只读 `history_evidence`、`globe_fly_to`、`globe_mark_risk`、`globe_reset_view`、`profile_save`、`profile_query`。
 - 默认研判由 `MA_DEFAULT_STEPS` 单一决定，依次为温度、空气、洪涝、气旋、地震、野火、灾害事件、SDG 八步；主版本与预览版同源。
 - 城市综合风险只纳入 `assessment_status=rated` 且 `risk_level` 非空的成功项；无可评级项时为“证据不足”，不等于低风险。SDG 是国家背景，不参与城市评级；在线与样例不合并为实时结论。
 - 洪涝流量预报当前不评级；空气使用完整 24 小时 PM2.5 均值，WAQI 的 US AQI 是指数而非浓度。冻结样例保留原始日期，不平移到今天。
@@ -159,7 +168,13 @@ Edge 侧未捆绑 SDG 快照，`climate` 的 `sdg` 路由返回 `snapshot_missin
 | `supabase/functions/llm/index.ts` | 可选 Deno 入口 |
 | `supabase/functions/shared/samples.mjs` | Node 与预览共用的样例签名匹配和重放实现 |
 | `src/locales/` | 六语权威资源；改文案后运行 `npm run locales:build` 与 `npm run locales:check` |
-| `data/samples/` | 冻结上游样例及 manifest；由 `work/build-sample-data.mjs` 录制，不手工伪造 |
+| `data/china/places-v1.json` | 版本化地名及代表点，原始来源见 `work/check-place-sources.mjs` |
+| `work/build-events.mjs` | 获取、对齐与核验四个历史事件包，`--check` 只读取本地资料 |
+| `work/build-relief.mjs` | NOAA ETOPO1 数值降采样和地理位置校验 |
+| `work/check-atlas.test.mjs` | 地名、同名歧义、事件回放与缺测语义 |
+| `work/check-location-contract.mjs` | 在 Node 和 Deno 中检查每个代表点的请求与定位 |
+| `work/gui-atlas.mjs` | 三个范围、时间轴、交互与单文件断网验收 |
+| `data/samples/` | 冻结上游样例及 manifest，由 `work/build-sample-data.mjs` 录制，不手工伪造 |
 | `data/climate/` | 版本化 SDG 快照；国家数量见快照 manifest |
 | `work/build-standalone.mjs` | 单 HTML 预览构建器及内联预览运行时；产物模板由脚本维护 |
 | `work/check-html.mjs` | 内联脚本语法、`AGENTS.md` 中引用的仓库路径、本地 markup 不变量检查 |
@@ -222,7 +237,7 @@ Edge 侧未捆绑 SDG 快照，`climate` 的 `sdg` 路由返回 `snapshot_missin
 
 ## 验证范围
 
-提交前的唯一门禁入口是 `npm run verify`：串行执行 `validate`、`check:orbit`、`check:i18n`、`check:backend`、`check:climate`、`check:llm`、`check-pack`、`async-utils`、`check:offline`、`check:vendor` 共 11 段（串行是为了避开 8897/8898/8899 子进程端口冲突），exit 0 即全绿。下表其余命令按改动范围补跑，**不包含在 `npm run verify` 内**。
+提交前运行 `npm run verify`。它串行检查六语文案、HTML、日地视角、国际化、后端、气候和模型工具、打包、异步逻辑、城市与事件数据、地形、代表点请求、离线行为、本地依赖与单文件预览漂移。串行执行可避免子进程端口冲突。浏览器验收和需原始资料的检查按改动范围另行运行。
 
 ```bash
 # 一条门禁（提交前必跑）
@@ -247,6 +262,8 @@ node work/build-standalone.mjs --check
 node work/fix-china-boundary.mjs --check
 node work/pack.mjs --dry-run
 node --test work/check-pack.mjs
+# 城市、历史回放与交互动效浏览器验收，需 work/gui 下的 Playwright
+npm run check:atlas:gui
 # 浏览器 GUI 验收（日地视角分组）
 node work/gui-check.mjs --target=main --grep "M-14"
 ```
@@ -258,11 +275,11 @@ node work/gui-check.mjs --target=main --grep "M-14"
 - `check:offline` 需要已存在的样例和预览产物；预览段缺产物时会跳过。
 - `check:orbit` 只覆盖脱离 DOM 的插值数学、行星表、尺度与静态挂点；过渡连续性、交互锁、悬停与卡片等行为由 `work/gui-check.mjs` 的日地视角用例（M-140 起）在真实浏览器验证，依赖 `?orbit_debug=1` 白盒钩子。三条渲染管线对日地视角各有浏览器覆盖：原生 WebGPU（M-14x）、WebGL2 降级（M-149，以 `data-three` 区分于 WebGLRenderer）、WebGLRenderer + GLSL（预览镜像 P-030～P-032，与主版本共用同一组检查体）。
 - `fetch-planet-textures.mjs --check` 零网络核对 `assets/planets/` 的 SHA-256 基线并做孤儿检测；缺 lock 时先运行不带 `--check` 的落地命令（需外网）。
-- 打包前必须审查 `--dry-run` 清单；打包器会跳过环境文件、`.git/`、`node_modules/` 与本地 Agent 状态目录，但不会自动排除日志、PDF/PPTX 或带日期的 GUI 审计截图目录。
+- 打包前审阅 `--dry-run` 清单。打包器跳过环境文件、依赖目录、`.git/`、本地 Agent 状态、日志、常见私钥文件和 `work/ui-audit-*/` 测试目录。测试依赖清单随源码分发。PDF、PPTX 和其他临时资料仍需人工检查。
 - 数量类结论（测试项数、预览体积、打包文件数）以对应命令的实际输出为准，文档不预置这些数值。
 
 ## 仓库与恢复
 
 当前目录是 Git 仓库：分支 `master`，远端 `origin` 指向 GitHub 上的 `Urban-Climate-Risk-Sentinel`，`.gitignore` 已受跟踪，忽略本地 Agent 状态目录、`.env` / `.env.*`（保留 `.env.example`）、`*.log`、审计截图目录与 `node_modules/`。`git status`、`git log`、`git diff`、`git checkout`、`git archive` 均可用于复核与恢复；tracked 范围以 `git ls-files` 为准，忽略结果以 `git check-ignore -v <路径>` 为准，不在本文固定提交数或文件数。
 
-删除或改写文件前先 `git status` 确认没有他人未提交改动，不使用 `git reset --hard`、`git clean -fd` 等破坏性命令清除未知状态；历史重写与 force push 属不可逆操作，须先取得确认。仓库仍未建立 `.gitattributes`；`.zcodeignore` 不存在，本地 Agent 状态目录由 `.gitignore` 忽略。Supabase 本地配置当前不存在。
+删除或改写文件前先 `git status` 确认没有他人未提交改动，不使用 `git reset --hard`、`git clean -fd` 等破坏性命令清除未知状态；历史重写与 force push 属不可逆操作，须先取得确认。`.gitattributes` 保护依赖原始字节、数据文件行尾和地形二进制。`.zcodeignore` 不存在，本地 Agent 状态目录由 `.gitignore` 忽略。Supabase 本地配置当前不存在。

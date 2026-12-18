@@ -207,7 +207,7 @@ function checkMarkup() {
   }
 
   const tags = parseMarkup(markup);
-  const ids = new Map(), stack = [], openTag = new Map();
+  const ids = new Map(), stack = [], openTag = new Map(), idStack = [], langSelects = [];
   for (const t of tags) {
     const A = Object.create(null);
     for (const a of t.attrs) {
@@ -228,11 +228,15 @@ function checkMarkup() {
       const last = stack[stack.length - 1];
       if (!last) errs.push(`L${t.line} 多余的结束标签 </${t.name}>`);
       else if (last !== t.name) errs.push(`L${t.line} 标签不配平：<${openTag.get(last)}> 未闭合却遇到 </${t.name}>`);
-      else { stack.pop(); openTag.delete(last); }
+      else { stack.pop(); openTag.delete(last); idStack.pop(); }
       continue;
     }
     if (VOID.has(t.name) || /\/>$/.test(t.raw)) continue; /* void 与自闭合（含 SVG <path/>/<circle/>）不入栈 */
+    if (t.name === 'select' && A.id && ['langSelect', 'rpLang', 'maLangSelect'].includes(A.id.value)) {
+      langSelects.push({ id: A.id.value, inSettings: idStack.includes('settings'), line: t.line });
+    }
     stack.push(t.name);
+    idStack.push(A.id ? A.id.value : '');
     openTag.set(t.name, `<${t.name} ...> @L${t.line}`);
     /* 结构规则 */
     if (t.name === 'img' && !A.alt) errs.push(`L${t.line} <img> 缺 alt`);
@@ -259,6 +263,10 @@ function checkMarkup() {
     }
   }
   if (!tags.some((t) => !t.closing && t.name === 'button')) errs.push('未提取到任何 <button>（markup 切片异常，规则失效）');
+  /* 语言入口收口：全站语言下拉恰好一个，为 #langSelect 且位于 #settings 内；其余位置不得再出现 */
+  if (langSelects.length !== 1 || langSelects[0].id !== 'langSelect' || !langSelects[0].inSettings) {
+    errs.push(`语言下拉应全站唯一、为 #langSelect 且位于 #settings 内，实际：${langSelects.map((x) => `#${x.id}${x.inSettings ? '' : '@outside-settings'}@L${x.line}`).join('，') || '无'}`);
+  }
   for (const t of stack) if (t !== 'html' && t !== 'body') errs.push(`未闭合标签残留：<${t}> @${openTag.get(t) || '?'}`);
 
   /* void 尾斜杠（Nu 风格提示） */

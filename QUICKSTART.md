@@ -54,7 +54,19 @@ http://localhost:8787/offline-preview/城市气候风险哨兵-离线预览.html
 
 此时预览运行时会探测 `/api/health`。只有响应为 `ok` 且 `service === 'earth-showroom'` 才进入服务器模式；随后 `/api/*` 透传真实服务器，LLM 请求也不例外。纯静态托管没有该健康接口时，探测失败并自动使用内联样例。
 
-## 4. 试用核心交互（约 2 分钟）
+## 4. 重放一次暴雨，核对两种数据口径
+
+1. 首页打开 **河南特大暴雨**。默认时刻为 2021 年 7 月 20 日 17 时，显示的是此前一小时的降水量。右侧记录列出郑州国家气象站数据。
+2. 拖动曲线选时。点 **固定 A**，再点 **最大模型差** 跳到另一小时 B。数值旁的 Δ 表示 B 减 A。点击曲线可展开来源面板，查看城市代表点与两套网格的距离、分辨率、采集时间和缺测数。
+3. 将 **同城比来源** 切换为 **跨城 · ERA5**，即可同时看郑州、新乡、鹤壁、安阳。切换至台风“摩羯”可核对路径定点和登陆记录。选择 **导出 CSV** 保存当前指标及证据。
+4. 点 **回到现在** 或按 Esc 退出。历史读数不会进入当前评级。
+5. 在气候智能体中输入 `回放郑州和新乡 2021年7月20日17时`，检查是否回到同一个小时。也可只输入 `回放` 选择案例。更多示例见[数据说明](data/ATLAS.md)。
+
+### 从地图开始研判
+
+在 **中国全境** 选择省份或检索地名。用 `suzhou` 可以同时找到苏州和宿州，再选江苏省或安徽省区分。香港、澳门下钻后会出现局部代表点位置图。鼠标悬停或键盘聚焦列表可定位对应点，手机可点击 **放大选点** 后点按两侧的地名。
+
+首页打开 **中国全境**，选择河南省，搜索“郑州”或 `zhengzhou`。在展签里点 **研判本城** 或打开相关事件。重名时按上级地区选择。双击预览可查名录与全部历史案例。查本地样例未覆盖的当前天气和灾种资料，请启动联网主版本。
 
 1. 拖动地球旋转，滚轮缩放；点击北京、东京、新加坡、巴黎、伦敦、纽约、里约或悉尼信标查看城市展签、天气和汇率。
 2. 点击右上角设置按钮，调整分辨率、目标帧率、大气光晕、黄昏线或显示太阳。
@@ -76,8 +88,12 @@ http://localhost:8787/offline-preview/城市气候风险哨兵-离线预览.html
 |---|---|
 | 分辨率 | 50% / 75% / 100% / 125% |
 | 目标帧率 | 不限制 / 30 / 60 / 120 FPS |
-| 视觉效果 | 大气光晕、黄昏线、显示太阳、写实行星贴图（仅主版本日地视角，需 `assets/planets/`）、玻璃质感 |
-| 交互与外观 | 上帝视角、界面动效、浅色模式 |
+| 视觉效果 | 大气光晕、黄昏线、显示太阳、写实行星贴图（仅主版本日地视角，需 `assets/planets/`） |
+| 交互与外观 | 高级材质（真实、自然、柔和）、动态效果、浅色主题、上帝视角 |
+
+打开「设置 → 外观」，开启「高级材质」即可在三档间切换。模糊程度从真实到柔和逐档增加，默认选中自然。关闭再开启会保留上次的档位。动态效果开启时，点按按钮会在指尖或鼠标落点亮起一圈柔光。
+
+若系统要求降低透明度，可在这里手动开启高级材质。若系统要求减少动态效果，界面会保留选中和焦点提示，暂停位移、过渡与点触光感。
 
 设置和语言选择保存在当前站点的物理 `localStorage` 中，使用 `earth.*` 前缀，例如 `earth.res`、`earth.fps`、`earth.light`、`earth.lang`；上帝视角与智能体的会话与偏好同样写入带 `earth.` 前缀的键（如 `earth.ge_style`、`earth.ge_tour`、`earth.ma_provider`、`earth.ma_profiles`），完整清单见 [AGENTS.md](AGENTS.md)。清除浏览器中本站点的存储数据后刷新，可重置设置与本地研判档案；这不会删除服务器上的冻结样例或 SDG 快照。
 
@@ -102,15 +118,16 @@ npm run check:offline
 node work/build-standalone.mjs --check
 ```
 
-`npm run verify` 是提交前唯一门禁（串行 11 段，含 `validate`）；只想快查六语资源与内联脚本语法时用 `npm run validate`。
+`npm run verify` 会比较离线预览与源码。编辑过界面、文案或内联数据后，先运行 `npm run build:preview`。只想快速检查六语资源与脚本语法时用 `npm run validate`。
 
 需要浏览器 GUI 验收时（开发期工具，一次性安装；`work/gui/node_modules/` 已存在时可跳过安装）：
 
 ```bash
 cd work/gui && npm ci && npx playwright install chromium && cd ../..
+npm run check:atlas:gui
 node work/gui-check.mjs --target=main --grep "M-14"
 ```
 
-该安装只服务 `work/gui-check.mjs`、`work/ui-audit.mjs`、`work/ui-audit-orbit.mjs` 三个 runner，不进 `npm start`、不进 `npm run verify`，根 `package.json` 仍为零依赖；playwright 要求 Node ≥ 20，主程序仍只需 Node ≥ 18。三个 runner 都支持 `--help` 查看参数。
+浏览器检查使用 `work/gui/` 下的 Playwright，要求 Node ≥ 20。测试依赖不参与 `npm start` 和 `npm run verify`，主程序仍只需 Node ≥ 18。在 Windows 上也可用 `npm run check:atlas:gui -- --browser=msedge` 调用已安装的 Edge。
 
 `npm run validate` 执行 `check-locales + check-html`，不是全量 Markdown 链接检查。测试数量和产物大小以命令实际输出为准。

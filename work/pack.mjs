@@ -7,16 +7,24 @@ import { deflateRawSync, inflateRawSync } from 'node:zlib';
 export const EXCLUDES = [
   '.git/', 'node_modules/', '.env', '.env.*', // 保留 .env.example；不读取私密环境配置
   '.mimosa/', '.qoder/', '.zcode/', // 本地 Agent 状态目录，与 .gitignore 保持一致
-  'work/qa-screenshots/', 'work/gui-artifacts/', 'work/gui/', 'gui-test-screenshots/',
+  'work/qa-screenshots/', 'work/gui-artifacts/', 'gui-test-screenshots/',
+  'work/gui-results.json', 'work/gui-baseline.json', 'work/gui-manual-checklist.md',
+  '*.log', '*.tmp', '*.pem', '*.key', '*.p12', '*.pfx', '*.jks', 'id_rsa*',
   'w3c-result.json', '*.zip', '.DS_Store', 'Thumbs.db',
 ];
-const REQUIRED = [
+export const REQUIRED = [
   'index.html', 'serve.mjs', 'package.json', 'README.md',
   'offline-preview/城市气候风险哨兵-离线预览.html', 'vendor/vendor-lock.json',
   'vendor/i18next/27.2.7/i18next.min.js', 'vendor/i18next/27.2.7/LICENSE',
   'src/locales/ar.json', 'src/locales/zh.json', 'src/locales/en.json',
   'src/locales/fr.json', 'src/locales/ru.json', 'src/locales/es.json',
-  'src/locales/resources.generated.js'
+  'src/locales/resources.generated.js',
+  'data/china/places-v1.json', 'data/china/LICENSE.cn-division.txt',
+  'data/relief/etopo1-8m.bin', 'data/events/manifest.json',
+  ...['henan','heat','yagi','hagibis'].map(id => 'data/events/' + id + '-v1.json'),
+  'vendor/uplot/1.6.32/uPlot.iife.min.js', 'vendor/uplot/1.6.32/uPlot.min.css',
+  'vendor/uplot/1.6.32/LICENSE', 'vendor/three/0.185.0/LICENSE',
+  'work/gui/package.json', 'work/gui/package-lock.json',
 ];
 const TOP = '纤璐-城市气候风险哨兵/';
 const LIMIT = 100_000_000; // 使用十进制 MB，保证严格小于 100 MB
@@ -33,15 +41,23 @@ export function crc32(data) {
   return (crc ^ UINT32) >>> 0;
 }
 
-export function excluded(path) {
+export function excluded(path, isDirectory = false) {
   const parts = path.toLowerCase().split('/');
+  // Keep reproducible browser-test manifests without shipping browsers or dependencies.
+  if (parts[0] === 'work' && parts[1] === 'gui' && parts.length > 2) {
+    return parts.length !== 3 || !['package.json','package-lock.json','.gitignore'].includes(parts[2]);
+  }
+  // 同 .gitignore 的 work/ui-audit-*/，仅排除生成目录，保留同前缀的审计脚本。
+  if (parts[0] === 'work' && parts[1]?.startsWith('ui-audit-') && (isDirectory || parts.length > 2)) return true;
+  if (parts[0] === 'work' && parts.length === 2 && /^gui-report-.*\.md$/.test(parts[1])) return true;
   return EXCLUDES.some((pattern) => {
     const rule = pattern.toLowerCase().replace(/\/$/, '');
     if (rule.includes('/')) return path.toLowerCase() === rule || path.toLowerCase().startsWith(rule + '/');
     return parts.some((part) => {
       if (part === '.env.example' && rule === '.env.*') return false;
       if (rule === '.env.*') return part.startsWith('.env.');
-      if (rule === '*.zip') return part.endsWith('.zip');
+      if (rule.startsWith('*.')) return part.endsWith(rule.slice(1));
+      if (rule.endsWith('*')) return part.startsWith(rule.slice(0,-1));
       return part === rule;
     });
   });
@@ -51,7 +67,7 @@ function filesIn(root, relative = '') {
   const files = [];
   for (const entry of readdirSync(join(root, relative), { withFileTypes: true }).sort((a, b) => a.name < b.name ? -1 : 1)) {
     const path = relative ? relative + '/' + entry.name : entry.name;
-    if (excluded(path)) continue;
+    if (excluded(path, entry.isDirectory())) continue;
     if (entry.isSymbolicLink()) throw new Error(`不打包符号链接：${path}`);
     if (entry.isDirectory()) files.push(...filesIn(root, path));
     else if (entry.isFile()) files.push(path);

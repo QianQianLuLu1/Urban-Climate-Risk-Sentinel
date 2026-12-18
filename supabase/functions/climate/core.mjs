@@ -218,13 +218,14 @@ function parseJsonp(text) {
   return JSON.parse(s);
 }
 
-/* 参数定位：city=<八城id> 白名单优先，否则接受合法 lat/lon（全球首都模式）；
-   无 city 名时就近匹配八城（≤300km）作为展示标签。失败返回 null。 */
+/* 参数定位：city=<八城id> 白名单优先，否则接受合法 lat/lon（中国全境与世界首都等地点）；
+   坐标只有精确命中八城才补标签。其余地点由前端目录按 ID 展示。 */
 function resolvePoint(req) {
   const params = new URL(req.url).searchParams;
   const id = (params.get('city') || '').trim().toLowerCase();
-  const lat = numOrNull(params.get('lat'));
-  const lon = numOrNull(params.get('lon'));
+  const coordinate = value => /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)$/.test(value?.trim() || '') ? Number(value) : NaN;
+  const lat = coordinate(params.get('lat'));
+  const lon = coordinate(params.get('lon'));
   const inRange = Number.isFinite(lat) && Number.isFinite(lon) && lat >= -90 && lat <= 90 && lon >= -180 && lon <= 180;
   if (CLIMATE_CITIES.has(id)) {
     const c = CLIMATE_CITIES.get(id);
@@ -233,10 +234,8 @@ function resolvePoint(req) {
   if (inRange) {
     const rLat = Math.round(lat * 1e4) / 1e4, rLon = Math.round(lon * 1e4) / 1e4;
     let name = '';
-    let best = null;
-    for (const [, c] of CLIMATE_CITIES) {
-      const d = haversineKm(rLat, rLon, c.lat, c.lon);
-      if (d <= 300 && (!best || d < best)) { best = d; name = c.name; }
+    for (const c of CLIMATE_CITIES.values()) {
+      if (rLat === c.lat && rLon === c.lon) { name = c.name; break; }
     }
     return { lat: rLat, lon: rLon, city: name, key: rLat + ',' + rLon };
   }
@@ -932,6 +931,11 @@ async function climateWildfire(req, context) {
   const radius = qNum(params, 'radius', 100, 20, 300);
   if (!Number.isFinite(radius)) {
     return failContract('野火', { status: 400, error: 'invalid_params', message: '参数无效：radius 取 20-300（km）', sources: srcList(['nifc-wfigs']) });
+  }
+  // The legacy sample contains one shared bounding box for the eight registered
+  // locations. Other points must not silently inherit its (usually empty) result.
+  if (context.dataMode === 'sample' && !pt.city) {
+    return failContract('野火', { status: 503, detail: 'offline-sample-missing', sources: srcList(['nifc-wfigs']) });
   }
   const firmsOn = !!firmsKey(context);
   const [wfigs, firms] = await Promise.allSettled([

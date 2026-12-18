@@ -5,6 +5,22 @@
 > 主版本地球底图的中国要素由阿里云 DataV GeoAtlas 官方行政区划口径重建，其余国家维持 Natural Earth 110m；逐源证据见 [MAP-COMPLIANCE-NOTES.md](MAP-COMPLIANCE-NOTES.md)。
 > 数据源许可边界与待人工核实事项见 [LICENSE-NOTES.md](LICENSE-NOTES.md)。
 
+## 中国全境与历史事件（2026-12-15 核实）
+
+所有新增数据均为构建期获取的版本化资料，访问页面不需要向这些服务发送请求或申请密钥。城市代表点用于检索、聚焦与气象网格查询，不能代表行政区域平均值或精确边界。
+
+| 来源 | 权利说明与展示归因 | 用途 |
+|---|---|---|
+| [cn-division 2026.0.1](https://github.com/kk-418/cn-division/tree/88f2021ea21769bdb95d93699d8a625fcd9165ef) / [国家地名信息库](https://dmfw.mca.gov.cn/) | cn-division 项目 MIT，保留许可证。行政区划名称和代码按目录版本记录 | 内地省级、地级及省直辖单位，合并直辖市分组 |
+| [GeoNames](https://www.geonames.org/) · [数据说明](https://download.geonames.org/export/dump/readme.txt) | © GeoNames · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) · 挑选、核对、舍入代表点 | WGS84 地名点与别名，行政层级按本项目名录 |
+| [Wikidata](https://www.wikidata.org/wiki/Q34800) · [新疆政府公告](https://www.xinjiang.gov.cn/xinjiang/tzgg/202604/3691350b13064945947d8f78933ccb3e.shtml) | [CC0](https://www.wikidata.org/wiki/Wikidata:Licensing) 结构化数据，P625 坐标转十进制度，保留 Q 编号 | GeoNames 缺少明确对应点的新疆新设市等，核对政府驻地 |
+| [香港民政事务](https://www.gov.hk/sc/about/abouthk/factsheets/docs/district-governance.pdf) · [澳门统计暨普查局](https://www.dsec.gov.mo/) · [地区县市名录](https://link.motc.gov.tw/mainData/projectIndex) | 地名事实核对，仅列名称与来源 | 香港各区、澳门地理分区、台湾地区县市，不引入新边界 |
+| [Open-Meteo Historical Weather API](https://open-meteo.com/en/docs/historical-weather-api) | [CC BY 4.0](https://open-meteo.com/en/terms)，免费端点限非商业用途。显示 Open-Meteo · ERA5 / ECMWF IFS，注明加工和网格坐标 | 分开请求 ERA5 再分析及 IFS 模型资料，裁取、对齐到 UTC 逐小时。两者经同一服务分发，均非站点实测 |
+| [日本气象厅 RSMC Tokyo](https://www.jma.go.jp/jma/jma-eng/jma-center/rsmc-hp-pub-eg/besttrack.html) | [Public Data License 1.0](https://www.jma.go.jp/jma/en/copyright.html)，显示 JMA · RSMC Tokyo，注明裁切与单位换算 | 最佳路径 2411、1919，保留原始定点时间与中心气压 |
+| [应急管理部](https://www.mem.gov.cn/xw/bndt/202201/t20220121_407135.shtml) · [北京市政府](https://www.beijing.gov.cn/fuwu/bmfw/sy/jrts/202306/t20230623_3143448.html) · [中国气象局](https://www.cma.gov.cn/zfxxgk/gknr/qxbg/202503/W020250302606211127018.pdf) · [国资委时间记录](https://wap.sasac.gov.cn/n2588020/n2877938/n2879597/n30275940/c31624590/content.html) · [日本气象厅](https://www.data.jma.go.jp/stats/data/bosai/report/2019/20191012/20191012.html) | 对照公开记录中的时间和数值，列明机构及原文链接，未转载报告、图片及地图 | 定位历史关键时刻，单列站点记录和事件事实 |
+| [NOAA NCEI · ETOPO1](https://doi.org/10.7289/V5C8276M) · [2009 原始数据](https://www.ngdc.noaa.gov/mgg/global/relief/ETOPO1/data/ice_surface/grid_registered/binary/) | Amante & Eakins (2009)，[NOAA 公有领域说明](https://www.ncei.noaa.gov/sites/default/files/2023-01/Frequently%20Asked%20Questions.pdf)，免密钥。界面署名 NOAA · ETOPO1 | 2026-12-16 核实。地形高程与水深降采样后着色，仅作地理参照，沿用原有海岸和边界几何，不参与风险计算 |
+| [uPlot 1.6.32](https://github.com/leeoniya/uPlot/tree/1.6.32) | MIT，随代码保留许可 | 本地历史时序图，预览版内联 |
+
 ## 一、展台核心（天气 / 汇率）
 
 | 数据源 | 官方 URL | 许可证 / 条款 | 免密钥 | 需注册 | 用途 | 归因文案 | 核实日期 |

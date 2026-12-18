@@ -6,7 +6,7 @@
 
 /* 展签八城白名单：id → 经纬度（与 index.html 内 data-cities 保持一致）。
    白名单内的城市 id 直接使用映射坐标；其余请求需携带经纬度参数
-   （全球首都模式），经范围校验后转发，避免开放转发滥用。 */
+   （世界首都和中国全境），经范围校验后转发，避免开放转发滥用。 */
 const CITIES = new Map([
   ['beijing', { lat: 39.9042, lon: 116.4074 }],
   ['tokyo', { lat: 35.6762, lon: 139.6503 }],
@@ -80,10 +80,11 @@ export async function handleWeather(req) {
   try {
     const params = new URL(req.url).searchParams;
     id = (params.get('city') || '').trim().toLowerCase();
-    lat = parseFloat(params.get('lat'));
-    lon = parseFloat(params.get('lon'));
+    const coordinate = value => /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)$/.test(value?.trim() || '') ? Number(value) : NaN;
+    lat = coordinate(params.get('lat'));
+    lon = coordinate(params.get('lon'));
   } catch (_) { /* 保持空值 */ }
-  /* 白名单 id 命中直接用其坐标；未命中时接受经纬度参数（全球首都模式），
+  /* 白名单 id 命中直接用其坐标；未命中时接受经纬度参数（世界首都和中国全境），
      范围外的垃圾取值一律拒绝，仅放行合法坐标做天气转发。 */
   const inRange = Number.isFinite(lat) && Number.isFinite(lon)
     && lat >= -90 && lat <= 90 && lon >= -180 && lon <= 180;

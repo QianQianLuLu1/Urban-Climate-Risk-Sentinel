@@ -16,14 +16,14 @@
 
 ## 2. 城市 × 指标矩阵
 
-- 证据：`index.html`（`CITIES`）、`data/samples/manifest.json`
-- 自研内容：8 个样例城市 × 指标集合，与离线样例、i18n 词条、SDG 指标一一对齐。
-- 为什么不能外迁：矩阵的键同时被"样例文件命名、词条 key、卡片渲染"三处消费。换成通用城市数据库，等于把冻结样例的键全部改写，`check-offline` 的逐字节一致性直接失效。
+- 证据见 `index.html` 中的 `CITIES`、`atlas-core` 和 `data/china/places-v1.json`、`data/samples/manifest.json`。
+- 精选八城保留原有样例键，新增地点复用 cn-division 名录和 GeoNames、Wikidata 的代表点。项目维护稳定标识、别名消歧、坐标精度及北京的跨范围身份。
+- 城市标识同时用于本地档案、风险信标和样例查询。更换数据集时需要验证旧标识可追溯，未覆盖的城市保留缺口。
 
 ## 3. 多源数据归一与重采样
 
 - 证据：`supabase/functions/climate/core.mjs`（`createClimateContext`）、`work/fixtures/backend-upstream.mjs`、`data/samples/upstream/`（open-meteo / air-quality / flood / USGS / GDACS / NHC / CelesTrak / ER-API / Frankfurter）
-- 自研内容：9 类上游的字段投影、单位统一、缺测补齐与时间基准。
+- 自研内容包括公开数据适配、单位和时间基准。`work/build-events.mjs` 分开请求 ERA5 与 ECMWF IFS，将逐小时序列对齐到 UTC，缺测保持空值。JMA 定点和官方记录保留原时刻。时序绘制复用 uPlot，交互共用 Three.js 与原项目的天文时钟。
 - 为什么不能外迁：归一规则与 fixture 快照是成对提交的。规则一改，`check-climate --no-integration` 全红；而通用 ETL 框架不提供"输入快照即回归基线"的能力。
 
 ## 4. 离线降级与样例快照链
@@ -53,12 +53,12 @@
 ## 8. 单文件预览装配器
 
 - 证据：`work/build-standalone.mjs`、`offline-preview/城市气候风险哨兵-离线预览.html`、`offline-preview/README.md`、`work/check-offline.mjs`（C 节）
-- 自研内容：按锚点逐段改写 importmap / CDN 常量 / 数据快照，装配出一个 `file://` 双击可用的单文件。
+- 装配器处理 importmap、本地脚本、样例与 SDG 快照，也内联 uPlot、地名、事件包、地形和第三方许可。生成物可从 `file://` 打开。
 - 为什么不能外迁：Vite / esbuild 会重排模块图与 chunk 边界，锚点补丁失去落点，"CDN 回退必须禁用"这条断言也就无从验证。装配器的价值不在打包，而在**产物可被 `--check` 逐字节复核**。
 
 ## 9. 验收层（检查脚本 + GUI runner）
 
-- 证据：`work/check-*.mjs`、`work/fixtures/backend-upstream.mjs`、`work/gui-check.mjs`、`work/ui-audit.mjs`、`work/ui-audit-orbit.mjs`、`npm run verify`
+- 证据：`work/check-*.mjs`、`work/fixtures/backend-upstream.mjs`、`work/gui-check.mjs`、`work/gui-atlas.mjs`、`work/ui-audit.mjs`、`work/ui-audit-orbit.mjs`、`npm run verify`
 - 自研内容：子进程真起服务、逐字节产物复核、`x-*-cache` 头断言、浏览器截图基线与 `--target/--grep` 选择器。
 - 为什么不能外迁：这些断言的价值来自"跑真服务器 + 比对真字节"。Jest / Vitest 提供 runner，但不提供这套夹具；换框架只会得到更漂亮的报告和更弱的证据。
 

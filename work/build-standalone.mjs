@@ -9,7 +9,7 @@
  *     白名单/统一风险契约/熔断/缓存——桩只替换数据源，契约零放宽；
  *   - 预览运行时（head 经典脚本）接管 fetch：file:// 恒桩；http 先探测 /api/health，可达则
  *     全程透传真实服务器（不破坏 http 行为），失败进入桩模式（纯静态托管也可用）；
- *   - 上游重放桩逐字移植 serve.mjs 离线桩（VOLATILE_QUERY/pinnedOf/coordOf/最近城选择/
+ *   - 上游重放桩逐字移植 serve.mjs 离线桩（VOLATILE_QUERY/pinnedOf/coordOf/精确地点匹配/
  *     保留原始时间戳/未覆盖 503），数据源为内联 data/samples/ 冻结样例 + data/climate/ SDG 快照；
  *   - three.core.js / three.module.js / OrbitControls.js 构建期做 ESM→全局最小变换
  *     （剥离 export、改写相对 import 为 window 解构），file:// 模块 CORS 下可加载；
@@ -30,7 +30,7 @@
  * 产物为纯构建产物，禁止手工编辑。
  */
 
-import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import vm from 'node:vm';
 import { fileURLToPath } from 'node:url';
@@ -51,32 +51,38 @@ const readText = (p) => toLf(readFileSync(p, 'utf8'));
 /* 预览特有文案：六语覆盖在 bootstrap 初始化前合并，避免依赖旧内联字典锚点 */
 const PREVIEW_OVERRIDES = {
   ar: {
-    'banner.offline': 'معاينة الملف الواحد: عند فتحها عبر file:// تستخدم عينات مجمّدة ومخطط القواعد المحلي؛ وعبر HTTP، إذا اكتُشف الخادم الرئيسي فستمرّر البيانات وطلبات LLM الحقيقية. راجع وضع البيانات المعروض في الصفحة، ولا تستخدم بيانات العرض لاتخاذ قرارات حقيقية.',
+    'banner.offline': 'معاينة دون اتصال · عينات محفوظة، لا تُستخدم لاتخاذ القرارات',
+    'banner.details': 'معاينة الملف الواحد: عند فتحها عبر file:// تستخدم عينات مجمّدة ومخطط القواعد المحلي؛ وعبر HTTP، إذا اكتُشف الخادم الرئيسي فستمرّر البيانات وطلبات LLM الحقيقية. راجع وضع البيانات المعروض في الصفحة، ولا تستخدم بيانات العرض لاتخاذ قرارات حقيقية.',
     'preview.ge.disabled': 'معاينة دون اتصال لا تتضمن عرض عين الله؛ شغّل الإصدار الرئيسي لاستخدامه.',
     'app.title': 'حارس مخاطر المناخ الحضرية · كرة المدن العالمية (معاينة دون اتصال)'
   },
   zh: {
-    'banner.offline': '单文件预览版：file:// 打开时使用冻结样例与本地规则规划器；经 HTTP 打开时，若检测到主版本服务器则透传真实数据与 LLM。请以页面数据模式标注为准，示例数据不可用于真实决策。',
+    'banner.offline': '单文件预览版 · file:// 研判使用冻结样例，请勿据此决策',
+    'banner.details': '单文件预览版：file:// 打开时使用冻结样例与本地规则规划器；经 HTTP 打开时，若检测到主版本服务器则透传真实数据与 LLM。请以页面数据模式标注为准，示例数据不可用于真实决策。',
     'preview.ge.disabled': '预览版不含上帝视角：完整上帝视角请运行主版本（node serve.mjs）',
     'app.title': '城市气候风险哨兵 · 世界城市地球展厅 · 离线预览版'
   },
   en: {
-    'banner.offline': 'Single-file preview: file:// uses frozen samples and the local rule planner; over HTTP, requests pass through to real data and LLM services when the main server is detected. Check the data mode shown on the page; sample data is not for real decisions.',
+    'banner.offline': 'Offline preview · Archived samples for study only',
+    'banner.details': 'Single-file preview: file:// uses frozen samples and the local rule planner; over HTTP, requests pass through to real data and LLM services when the main server is detected. Check the data mode shown on the page; sample data is not for real decisions.',
     'preview.ge.disabled': "God's Eye View is not included in the offline preview — run the main version for it",
     'app.title': 'City Climate Risk Sentinel · World Cities Globe (Offline Preview)'
   },
   fr: {
-    'banner.offline': 'Aperçu en fichier unique : file:// utilise des échantillons figés et le planificateur local ; via HTTP, les requêtes sont transmises aux données et services LLM réels lorsque le serveur principal est détecté. Vérifiez le mode de données affiché ; les données d’aperçu ne servent pas à prendre des décisions réelles.',
+    'banner.offline': 'Aperçu hors ligne · Échantillons archivés pour étude',
+    'banner.details': 'Aperçu en fichier unique : file:// utilise des échantillons figés et le planificateur local ; via HTTP, les requêtes sont transmises aux données et services LLM réels lorsque le serveur principal est détecté. Vérifiez le mode de données affiché ; les données d’aperçu ne servent pas à prendre des décisions réelles.',
     'preview.ge.disabled': 'L’aperçu hors ligne n’inclut pas la vue God’s Eye ; lancez la version principale pour l’utiliser.',
     'app.title': 'Sentinelle du risque climatique urbain · Globe des villes du monde (aperçu hors ligne)'
   },
   ru: {
-    'banner.offline': 'Предпросмотр в одном файле: file:// использует замороженные примеры и локальный планировщик; по HTTP запросы передаются реальным данным и LLM-сервисам при обнаружении основного сервера. Проверяйте режим данных на странице; примеры нельзя использовать для реальных решений.',
+    'banner.offline': 'Автономный просмотр · Архивные данные для учёбы',
+    'banner.details': 'Предпросмотр в одном файле: file:// использует замороженные примеры и локальный планировщик; по HTTP запросы передаются реальным данным и LLM-сервисам при обнаружении основного сервера. Проверяйте режим данных на странице; примеры нельзя использовать для реальных решений.',
     'preview.ge.disabled': 'Офлайн-предпросмотр не включает вид God’s Eye; запустите основную версию.',
     'app.title': 'Страж городских климатических рисков · Глобус городов мира (офлайн-предпросмотр)'
   },
   es: {
-    'banner.offline': 'Vista previa de archivo único: file:// usa muestras congeladas y el planificador local; por HTTP, las solicitudes pasan a datos y servicios LLM reales cuando se detecta el servidor principal. Consulta el modo de datos mostrado; los datos de muestra no sirven para decisiones reales.',
+    'banner.offline': 'Vista sin conexión · Muestras guardadas para estudio',
+    'banner.details': 'Vista previa de archivo único: file:// usa muestras congeladas y el planificador local; por HTTP, las solicitudes pasan a datos y servicios LLM reales cuando se detecta el servidor principal. Consulta el modo de datos mostrado; los datos de muestra no sirven para decisiones reales.',
     'preview.ge.disabled': 'La vista previa sin conexión no incluye God’s Eye; inicia la versión principal para usarlo.',
     'app.title': 'Centinela del riesgo climático urbano · Globo de ciudades del mundo (vista previa sin conexión)'
   }
@@ -211,7 +217,7 @@ const RUNTIME_JS = `(function () {
 /* [由 work/build-standalone.mjs 生成 —— 单文件离线预览版运行时]
  * 无服务器环境（file:// 双击 / 纯静态托管）下接管 fetch：/api/* 分发给内联的真实 core.mjs
  * （参数校验/白名单/统一契约/熔断/缓存全走真实代码），上游数据由内联冻结样例重放
- * （host+path+固定参数签名 + 最近城选择 + 保留原始时间戳，逐字移植 serve.mjs 离线桩）。
+ * （host+path+固定参数签名 + 精确地点匹配 + 保留原始时间戳，逐字移植 serve.mjs 离线桩）。
  * 模式判定：file:// 恒桩；http 先探测 /api/health，可达（ok + service=earth-showroom）则全程
  * 透传真实服务器（不破坏 http 行为）。样例未覆盖的上游一律 503（零外联、无假数据）。 */
 if (window.__GE_PREVIEW__) return;
@@ -370,11 +376,20 @@ const README_MD = `# 城市气候风险哨兵 · 单文件预览版
 - 预览版保留真实 \`core.mjs\` 的参数校验、白名单、风险契约、熔断与缓存逻辑；只替换数据源，不放宽校验。
 - 完整在线能力请运行主版本：\`node serve.mjs\` → http://localhost:8787 。
 
+## 从一个事件开始
+
+1. 选择首页的 **河南特大暴雨**。默认停在 2021 年 7 月 20 日 17 时，降水量对应此前一小时。ERA5 和 ECMWF IFS 是两套模型资料，郑州国家气象站记录单独列出。
+2. 拖动时间轴，按左右方向键逐小时移动。固定 A 后移动到 B 查看差值，或切换为跨城比较。点曲线检查来源和网格位置。按 Esc 回到现在。
+3. 同样可以离线重放京津冀高温、台风“摩羯”和台风“海贝思”。CSV 含时间、单位、资料来源、缺测标记和回放片段。
+4. 从 **中国全境** 进入 34 个省级分组，按名称、拼音或首字母查找 418 个代表点。离线天气样例主要覆盖精选八城，其他位置会标明缺口。
+
+历史资料采用 Open-Meteo、JMA 及各事件官方记录，地形采用 NOAA ETOPO1。地名来源包括 cn-division、© GeoNames（CC BY 4.0）和 Wikidata。第三方许可随 HTML 的 preview-licenses 数据块分发。手动打开外部原文链接需要联网。
+
 ## 运行模式
 
 | 打开方式 | 数据与智能体 |
 |---|---|
-| \`file://\` 双击 | 使用内联冻结样例与本地规则规划器，LLM 路由为 demo 语义；不访问网络 |
+| \`file://\` 双击 | 内联事件包、名录、冻结样例和本地规则规划器，页面不主动外联 |
 | HTTP + 主版本服务器 | \`/api/health\` 识别成功后，\`/api/*\`（包括 \`/api/llm/*\`）透传真实服务器；数据与 LLM 能力由服务器配置决定 |
 | HTTP 静态托管 | 健康探测失败后使用内置离线桩，行为与 \`file://\` 相同 |
 
@@ -384,7 +399,7 @@ const README_MD = `# 城市气候风险哨兵 · 单文件预览版
 - **智能体**：默认执行温度、空气、洪涝、气旋、地震、野火、灾害事件、SDG 八步；七灾种展示风险或证据状态，洪涝当前不评级，SDG 为国家层面背景。
 - **上帝视角**：预览版不含上帝视角，请运行主版本体验。
 - **渲染**：预览版内联 Three.js WebGL 构建，不使用 WebGPU；主版本优先 WebGPU/TSL，失败后降级到 WebGL2。
-- **CDN**：预览版禁用 CDN 回退；\`file://\` 打开时保证零 HTTP/HTTPS 外联。
+- **CDN**：预览版禁用 CDN 回退；\`file://\` 打开时不会主动发起 HTTP/HTTPS 请求。
 
 ## 打开方式
 
@@ -482,6 +497,24 @@ function assemble() {
 
   const dataJson = escapeJsonForHtml(JSON.stringify({ manifest, files }));
   const sdgJson = escapeJsonForHtml(sdgRaw);
+  const eventIndex = JSON.parse(readText(path.join(ROOT, 'data/events/manifest.json')));
+  const atlas = { 'china/places-v1.json': JSON.parse(readText(path.join(ROOT, 'data/china/places-v1.json'))),
+    'events/manifest.json': eventIndex };
+  for (const e of eventIndex.cases) {
+    if (!/^[a-z]+-v\d+\.json$/.test(e.path)) throw new Error('Invalid event path');
+    atlas['events/' + e.path] = JSON.parse(readText(path.join(ROOT, 'data/events', e.path)));
+  }
+  const plotSrc = readText(path.join(ROOT, 'vendor/uplot/1.6.32/uPlot.iife.min.js'));
+  const licenses = Object.fromEntries(Object.entries({
+    'Three.js 0.185.0': 'vendor/three/0.185.0/LICENSE',
+    'uPlot 1.6.32': 'vendor/uplot/1.6.32/LICENSE',
+    'i18next 27.2.7': 'vendor/i18next/27.2.7/LICENSE',
+    '@formkit/auto-animate 0.10.2': 'vendor/auto-animate/0.10.2/LICENSE',
+    'cn-division 2026.0.1': 'data/china/LICENSE.cn-division.txt'
+  }).map(([name,file]) => [name, readText(path.join(ROOT,file))]));
+  const plotCss = readText(path.join(ROOT, 'vendor/uplot/1.6.32/uPlot.min.css'));
+  assertNoScriptTerminator(plotSrc, 'uPlot');
+  if (/<\/style/i.test(plotCss)) throw new Error('Unexpected style terminator');
 
   const coreModules = cores.map((c) =>
     '<script type="module">\n/* [预览版内联 ' + c.rel + ' —— 真实核心，承担校验/契约/熔断/缓存] */\n'
@@ -493,6 +526,9 @@ function assemble() {
     '<!-- [由 work/build-standalone.mjs 生成 —— 单文件离线预览版内联资源，禁止手工编辑] -->',
     '<script type="application/json" id="ge-preview-data">' + dataJson + '</script>',
     '<script type="application/json" id="ge-preview-sdg">' + sdgJson + '</script>',
+    '<script type="application/json" id="preview-licenses">' + escapeJsonForHtml(JSON.stringify(licenses)) + '</script>',
+    '<script type="application/octet-stream" id="relief-preview">' + readFileSync(path.join(ROOT, 'data/relief/etopo1-8m.bin')).toString('base64') + '</script>',
+    '<script type="application/json" id="atlas-preview">' + escapeJsonForHtml(JSON.stringify(atlas)) + '</script>',
     '<script>\n/* [预览版内联 vendor/three/0.185.0/build/three.core.js —— ESM→全局变换] */\n' + coreT + '\n</script>',
     '<script>\n/* [预览版内联 vendor/three/0.185.0/build/three.module.js —— ESM→全局变换，WebGL 构建] */\n' + moduleT + '\n</script>',
     '<script>\n/* [预览版内联 vendor/three/0.185.0/examples/jsm/controls/OrbitControls.js —— ESM→全局变换] */\n' + ocT + '\n</script>',
@@ -501,6 +537,10 @@ function assemble() {
   ].join('\n');
 
   let out = html;
+  out = patchOnce(out, '<link rel="stylesheet" href="./vendor/uplot/1.6.32/uPlot.min.css">',
+    '<style id="uplot-style">\n' + plotCss + '\n</style>', 'uPlot CSS');
+  out = patchOnce(out, '<script src="./vendor/uplot/1.6.32/uPlot.iife.min.js"></script>',
+    '<script id="uplot-runtime">\n' + plotSrc + '\n</script>', 'uPlot JS');
 
   /* P0 i18n：UMD、六语资源和预览覆盖全部内联，file:// 下零请求 */
   out = patchOnce(out, '<script src="./src/locales/resources.generated.js"></script>',
@@ -547,7 +587,7 @@ function assemble() {
   if (out.includes('type="importmap"')) throw new Error('[build] 结构断言失败：importmap 未剥离');
   for (const marker of ['__GE_PREVIEW__', 'ge-preview-data', 'ge-preview-sdg', 'ge-preview-runtime',
     '__I18N_RESOURCES__', '__I18N_PREVIEW_OVERRIDES__', 'window.THREE = Object.assign', 'window.__PREVIEW_CORES__',
-    'window.__AUTO_ANIMATE__']) {
+    'window.__AUTO_ANIMATE__', 'atlas-preview', 'relief-preview', 'preview-licenses', 'uplot-runtime']) {
     if (!out.includes(marker)) throw new Error('[build] 结构断言失败：缺少 ' + marker);
   }
 
@@ -565,7 +605,7 @@ function build() {
   console.log('[preview] 开始组装单文件离线预览版…');
   const t0 = Date.now();
   const { html, readme } = assemble();
-  if (existsSync(DEST)) rmSync(DEST, { recursive: true, force: true });
+  // Update only our own two outputs. Keep any user exports in the folder.
   mkdirSync(DEST, { recursive: true });
   writeFileSync(path.join(DEST, HTML_NAME), html);
   writeFileSync(path.join(DEST, 'README.md'), readme);

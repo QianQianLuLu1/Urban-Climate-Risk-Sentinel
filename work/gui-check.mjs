@@ -302,8 +302,19 @@ async function ensureMaOpen(page) {
 }
 
 async function setLang(page, code) {
-  await page.selectOption('#langSelect', code);
+  // 语言入口已收口到设置面板：按需打开，选择后恢复原开合状态，避免遮挡后续操作
+  const opened = !(await visible(page, '#settings'));
+  if (opened) {
+    await page.click('#btnSettings');
+    await page.waitForSelector('#settings:not([hidden])', { timeout: 5000 });
+  }
+  await page.selectOption('#settings #langSelect', code);
   await sleep(500);
+  if (opened) {
+    await page.click('#btnSettings');
+    await page.waitForSelector('#settings', { state: 'hidden', timeout: 5000 });
+    await sleep(200);
+  }
 }
 
 /** 触发并观察 MA 状态机迁移（黑盒：只读 #maState 的 data-state/text） */
@@ -629,7 +640,10 @@ function mainCases3() {
     await p.locator('#maBtn').tap();
     t.ok(await visible(p, '#maPanel'), 'tap 气候智能体浮钮可开面板');
     await p.locator('#maClose').tap();
-    t.ok(!(await visible(p, '#maPanel')), 'tap 关闭钮可收面板');
+    t.ok(await p.locator('#maPanel').evaluate(el => el.hidden && el.inert && !el.contains(document.activeElement)),
+      'tap 关闭时立即停止命中并移出焦点');
+    await p.locator('#maPanel').waitFor({ state: 'hidden', timeout: 1000 });
+    t.ok(!(await visible(p, '#maPanel')), '退场后面板完全收起');
     const box = await p.locator('#stage canvas').first().boundingBox();
     if (box) {
       await p.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2);
@@ -1055,13 +1069,20 @@ function mainCases() {
   add('M-003', 'G0 环境引导', '首屏 hero：主标题 / SDG 13 徽标条 / 三步导览 / 主 CTA', async (t, C) => {
     const p = C.page;
     t.eq((await txt(p, '#exTitle'))?.trim(), '城市气候风险哨兵', '主标题 #exTitle');
-    t.ok(await visible(p, '.sdg-strip'), 'SDG 13 徽标条可见');
+    for (const entry of ['#entryFeatured','#entryCapitals','#entryChina','#entryReplay']) {
+      t.ok(await visible(p,entry) && await p.isEnabled(entry), entry + ' 入口可用');
+    }
+    t.eq(await count(p, '#moreEvents [data-event]'),3,'河南以外另有三个独立案例');
+    await p.click('.home-help summary');
+    t.ok(await visible(p, '.sdg-strip'), '展开指南后可见 SDG 13 徽标条');
     t.ok(((await txt(p, '.sdg-strip')) || '').includes('SDG 13'), '徽标条含 SDG 13 字样');
     t.eq(await count(p, '.story-steps li'), 3, '三步导览条目数 = 3');
     t.eq(await attr(p, '.story-steps', 'aria-label'), '30 秒演示路径', '导览 aria-label（30 秒演示路径）');
     t.ok(((await txt(p, '#storyCta')) || '').includes('开始 30 秒演示 · 北京'), '主 CTA 文案（含 ▶ 图标前缀）');
-    t.ok(((await txt(p, '.story-note')) || '').includes('不静默伪造'), 'CTA 说明含诚实承诺文案');
-    t.ok(await visible(p, '#entryFeatured') && await visible(p, '#entryCapitals'), '两个展厅入口可见（精选八城 / 全球首都）');
+    const note = (await txt(p, '.story-note')) || '';
+    t.ok(note.includes('来源') && note.includes('缺测'), '入口说明能核对数据来源与缺测项');
+    await p.click('.home-help summary');
+    await p.locator('#view-home').evaluate(el => { el.scrollTop = 0; });
     await t.shot(p, 'hero 区', { clip: { x: 0, y: 0, width: 1280, height: 800 } });
   });
 
@@ -1263,7 +1284,7 @@ function mainCases() {
     await p.fill('#maInput', '你好');
     await p.click('#maSend');
     await p.waitForSelector('.ma-ask', { timeout: 15000 });
-    t.eq((await txt(p, '.ma-ask'))?.trim(), '请告诉我城市名称或选择精选八城之一。', '反问文案');
+    t.eq((await txt(p, '.ma-ask'))?.trim(), '请输入城市全名，或从精选八城、中国全境的地点详情发起研判。', '反问提供两种可研判的城市范围');
     t.eq(await attr(p, '#maState', 'data-state'), 'AWAITING_USER', '徽章进入“等待确认”');
     t.eq((await txt(p, '#maState'))?.trim(), '等待确认', '徽章中文文案');
   });
@@ -2028,6 +2049,40 @@ function offlineCases() {
     await ctx.close();
   }, { severity: 'P1' });
 
+  // Independent of live providers or the previous layer-panel state. A populated target
+  // list can still be unclickable if its scroll viewport collapses inside the flex column.
+  add('M-075', 'G6 降级语义', '冻结卫星样例的目标列表可见，可点击跟随并退出', async (t, C) => {
+    const ctx = await newContext(C.browser, { origin: BASE_OFFLINE });
+    try {
+      await ctx.route('**/*', r => {
+        const url = new URL(r.request().url());
+        return !/^https?:$/.test(url.protocol) || url.origin === BASE_OFFLINE ? r.continue() : r.abort();
+      });
+      const { page:p } = await newSession(ctx, BASE_OFFLINE, { label:'offline-satellites' });
+      await p.click('#btnSettings');
+      if (await p.isDisabled('#tglGodsEye')) { t.skip('浏览器 WebGL2 不可用'); return; }
+      await p.click('#tglGodsEye');
+      if (await visible(p,'#settings')) await p.keyboard.press('Escape');
+      await p.waitForSelector('#gePanelBtn',{timeout:60000});
+      if (!await visible(p,'#gePanel')) await p.click('#gePanelBtn');
+      const sat = p.locator('#geLayers .switch[aria-label*="开关图层：卫星"]').first();
+      if (await sat.getAttribute('aria-checked') !== 'true') await sat.click();
+      const cockpit = p.locator('#geCtrls .ge-ctl').filter({hasText:'飞行读数'}).first().locator('.switch');
+      if (await cockpit.getAttribute('aria-checked') !== 'true') await cockpit.click();
+      const target = p.locator('#geTargets .ge-target').first();
+      await target.waitFor({state:'visible',timeout:30000});
+      t.ok(await p.locator('#geTargets').evaluate(el => el.clientHeight >= 24), '目标区至少能显示一行');
+      await target.click({timeout:10000});
+      await p.waitForSelector('#geCockpit:not([hidden])',{timeout:15000});
+      const panel = await txt(p,'#geCockpit');
+      t.ok(panel.includes('速') && panel.includes('高'), '点击跟随后显示速度、高度');
+      await blur(p);
+      await p.keyboard.press('Escape');
+      await p.waitForSelector('#geCockpit',{state:'hidden',timeout:5000});
+      t.ok(!await visible(p,'#geCockpit'), '停止跟随后读数隐藏');
+    } finally { await ctx.close(); }
+  }, {timeout:120000,severity:'P2'});
+
   return cases;
 }
 
@@ -2066,7 +2121,7 @@ function previewCases() {
     t.note(`全部请求 ${urls.length} 条，协议分布：${JSON.stringify(urls.reduce((a, u) => { const k = u.split(':')[0]; a[k] = (a[k] || 0) + 1; return a; }, {}))}`);
   }, { severity: 'P0' });
 
-  add('P-004', 'P1 预览可用性', '模拟数据横幅常驻且含预览版专属文案', async (t, C) => {
+  add('P-004', 'P1 预览可用性', '冻结样例横幅常驻且含预览版专属文案', async (t, C) => {
     const p = C.page;
     t.ok(await visible(p, '#offlineBanner'), '横幅可见');
     const bannerTxt = (await txt(p, '#offlineBanner')) || '';
@@ -2381,7 +2436,7 @@ function writeReportMain() {
   L.push('');
   L.push('- **黑盒边界**：仅经 DOM/可见文本/截图/network/console 断言；未使用 ?ma_debug / ?ge_debug 白盒钩子（与既有自测分工）。');
   L.push('- **诚实性双分支**：对上游真实状态敏感的用例（天气/汇率/meta），断言“真实数据（带来源）或诚实错误文案”二选一，实际分支记录于用例 notes；出现无标注假数据才判失败。');
-  L.push('- **离线诚实性归属**：?offline=1 与 --offline 下，冻结样例经真实契约通路返回（data_mode=live、来源照常署名），页面横幅「离线演示模式，数据为模拟数据」承担诚实标注；「（内置样例）」卡片级标注是"真实上游不可达"专用兜底，两种口径均为诚实呈现。');
+  L.push('- **离线标注**　`?offline=1` 与 `--offline` 下，冻结样例保留采集时间和来源，标记为 `data_mode=sample`。历史回放单独标记为历史资料，当前评级排除历史读数。');
   L.push('- **console 口径**：页面 JS 异常/显式 error = 应用错误；favicon 404、HTTP 状态码伴生日志（Failed to load resource）单独归类判读，不计应用错误（2026-10-07 起预览构建已剥离 importmap，原 file:// 模块路径噪声不复存在）。');
   L.push('- **无密钥确定性**：serve 以 GE_NO_ENV=1 启动，/api/llm/exchange 返回 demo 语义 → LLM live 模式（真实对话追问、实时规划）属"需密钥"范畴，按纪律不覆盖，见手工清单。');
   L.push('- **HTML 有效性**：在线 validator.w3.org 受审批策略限制不可 POST，改用本地两层替代——Layer A `node work/check-html.mjs`（markup 不变量规则，error 必须 0、warning ⊆ 豁免集，与 Nu v26.10.2 基线 w3c-result.json 对账）+ Layer B 用例 M-122（浏览器真实 HTML5 解析差分，抓错误嵌套）。本轮改动了 index.html，两项均须重跑。');
@@ -3000,15 +3055,15 @@ function zoneCases() {
       const zhText = byId.sdg.note.text;
       await clickSmart(t, p.locator('#maClose'), p, '关闭智能体面板');   /* 报告区较高时遮挡顶栏语言下拉 */
       await p.waitForTimeout(500);
-      await p.selectOption('#langSelect', 'en');
-      await p.waitForTimeout(900);
+      await setLang(p, 'en');
+      await p.waitForTimeout(400);
       t.eq(await attr(p, 'html', 'lang'), 'en', 'html[lang]=en（语言已切换）');
       const en = await readZones(p);
       const enSdg = en.zones.find((z) => z.id === 'sdg');
       t.ok(enSdg.note.text && enSdg.note.text !== zhText, `切 EN 后空态文案随之切换（zh="${zhText}" → en="${enSdg.note.text}"）`);
       t.eq(enSdg.note.kind, 'empty', '切语言后空态语义不变');
-      await p.selectOption('#langSelect', 'zh');
-      await p.waitForTimeout(700);
+      await setLang(p, 'zh');
+      await p.waitForTimeout(200);
       /* applyI18n() 写入的是归一化语言码（LANG='zh'）；zh-CN 仅出现在初始探测与语音 BCP47 映射中 */
       const langBack = await attr(p, 'html', 'lang');
       t.ok(langBack === 'zh' || langBack === 'zh-CN', `已回中文（html[lang]=${langBack}）`);
@@ -4421,6 +4476,86 @@ function orbitCases() {
       return { hit: el ? (el.id || el.tagName) : 'null', h: Math.round(r.height), hw: parseFloat(after.width), hh: parseFloat(after.height) };
     });
     t.ok(dwarfHit.hit === 'btnDwarf' && dwarfHit.hw >= 44 && dwarfHit.hh >= 44, `粗指针下"矮行星"按钮热区 ≥44px（视觉高度 ${dwarfHit.h}px，热区 ${dwarfHit.hw}×${dwarfHit.hh}，下缘外 7px 命中 ${dwarfHit.hit}）`);
+    const errs = [...s.peek().appErrors, ...s.peek().pageErrors];
+    t.eq(errs.length, 0, `console 应用错误 / 未捕获异常 = 0（${errs.map((x) => x.text).join(';').slice(0, 200) || '0'}）`);
+    await ctx.close();
+  }, { severity: 'P1', timeout: 180000 });
+
+  add('M-151', 'G9 性能观测', '气候回放：应用探针实测渲染帧率（有头 ≥60FPS）、四事件量级与 seek 响应', async (t, C) => {
+    /* 口径：S.fpsStamps 仅记录真正走到 renderer.render 的应用帧，S.renderFrames 为累计计数；
+       不使用独立 rAF 采样（那反映显示器刷新节拍，受 180Hz 屏与无头无垂直同步干扰） */
+    const ctx = await newContext(C.browser, { viewport: { width: 1920, height: 1080 }, origin: BASE });
+    const s = await newSession(ctx, ORBIT_DEBUG_URL(), { label: 'replay-perf' });
+    const p = s.page;
+    await sleep(400);
+    const preset = await p.evaluate(() => window.__SENTINEL_TEST.renderStats());
+    t.note(`渲染路径 data-renderer=${await attr(p, 'html', 'data-renderer')} data-three=${await attr(p, 'html', 'data-three')}，DPR ${await p.evaluate(() => devicePixelRatio)}，fpsCap=${preset.fpsCap}，headless=${!HEADED}`);
+    const sample = async (ms) => {
+      const a = await p.evaluate(() => ({ t: performance.now(), frames: window.__SENTINEL_TEST.renderStats().frames }));
+      await sleep(ms);
+      const b = await p.evaluate(() => ({ t: performance.now(), frames: window.__SENTINEL_TEST.renderStats().frames, stats: window.__SENTINEL_TEST.renderStats() }));
+      return { fps: (b.frames - a.frames) * 1000 / Math.max(1, b.t - a.t), frames: b.frames - a.frames, elapsed: b.t - a.t, stats: b.stats };
+    };
+    const report = async (label, r) => {
+      const st = r.stats;
+      t.note(`${label}：应用渲染 ${r.fps.toFixed(1)} FPS（${r.frames} 帧 / ${r.elapsed.toFixed(0)} ms），滑窗 p95 ${st.p95Gap.toFixed(2)} ms，长帧(>34ms) ${(st.longFrameRatio * 100).toFixed(2)}%，窗口样本 ${st.sampleCount}`);
+      t.ok(r.frames > 0 && !st.error, `${label}：应用渲染循环持续运行`);
+      if (HEADED) {
+        t.ok(r.fps >= 58, `${label}：有头模式 ≥60FPS（实测 ${r.fps.toFixed(1)} FPS）`);
+        t.ok(st.p95Gap > 0 && st.p95Gap <= 20, `${label}：p95 帧间隔 ≤20ms（实际 ${st.p95Gap.toFixed(2)} ms）`);
+        t.ok(st.longFrameRatio < 0.1, `${label}：长帧占比 <10%（实际 ${(st.longFrameRatio * 100).toFixed(2)}%）`);
+      } else {
+        t.note(`${label}：无头模式仅记录应用渲染帧率（不设 60FPS / 长帧阈值）`);
+      }
+    };
+    const waitReady = async (id) => {
+      await p.waitForFunction(id => document.documentElement.dataset.event === id &&
+        !document.getElementById('rpPanel').hasAttribute('aria-busy') &&
+        document.getElementById('rpCurrent').dateTime && document.getElementById('rpOverlay').clientWidth > 0, id);
+      await p.waitForFunction(() => window.__SENTINEL_TEST.renderStats().warmup === false);
+      await sleep(350);
+    };
+    const play = async () => {
+      if (await p.getAttribute('#rpPlay', 'aria-pressed') !== 'true') await p.click('#rpPlay');
+      await p.waitForFunction(() => document.getElementById('rpPlay').getAttribute('aria-pressed') === 'true');
+      await sleep(300);
+    };
+    const pause = async () => {
+      if (await p.getAttribute('#rpPlay', 'aria-pressed') === 'true') await p.click('#rpPlay');
+    };
+    await p.click('#entryReplay');
+    await waitReady('henan');
+    await p.selectOption('#rpSpeed', '1');
+    await play();
+    await report('河南特大暴雨 1× 播放', await sample(10000));
+    await pause();
+    await p.selectOption('#rpSpeed', '4');
+    await play();
+    await report('河南特大暴雨 4× 播放', await sample(10000));
+    await pause();
+    const seek = await p.evaluate(() => new Promise(resolve => {
+      const times = [], slider = document.getElementById('rpSlider');
+      let i = 0;
+      const step = () => {
+        const t0 = performance.now();
+        slider.value = String(4 + i * 5);
+        slider.dispatchEvent(new Event('input', { bubbles: true }));
+        times.push(performance.now() - t0);
+        if (++i < 30) requestAnimationFrame(step);
+        else { times.sort((a, b) => a - b); resolve({ avg: times.reduce((a, b) => a + b, 0) / times.length, p95: times[Math.floor(times.length * 0.95)], max: times[times.length - 1] }); }
+      };
+      step();
+    }));
+    t.note(`seek 输入响应：平均 ${seek.avg.toFixed(2)} ms，p95 ${seek.p95.toFixed(2)} ms，最大 ${seek.max.toFixed(2)} ms（30 次）`);
+    t.ok(seek.p95 < 100, `seek 交互响应 p95 <100ms（实际 ${seek.p95.toFixed(2)} ms）`);
+    for (const id of ['heat', 'yagi', 'hagibis']) {
+      await p.selectOption('#rpEvent', id);
+      await waitReady(id);
+      await p.selectOption('#rpSpeed', '1');
+      await play();
+      await report(id + ' 1× 播放', await sample(5000));
+      await pause();
+    }
     const errs = [...s.peek().appErrors, ...s.peek().pageErrors];
     t.eq(errs.length, 0, `console 应用错误 / 未捕获异常 = 0（${errs.map((x) => x.text).join(';').slice(0, 200) || '0'}）`);
     await ctx.close();

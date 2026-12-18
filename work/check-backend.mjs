@@ -6,6 +6,7 @@ import { spawn } from 'node:child_process';
 import { once } from 'node:events';
 import { fileURLToPath } from 'node:url';
 import { createClimateContext, handleClimateRoute, __test } from '../supabase/functions/climate/core.mjs';
+import { handleWeather } from '../supabase/functions/weather/core.mjs';
 import { createSampleReplay } from '../supabase/functions/shared/samples.mjs';
 
 const NOW = Date.parse('2026-11-15T07:15:00Z');
@@ -66,6 +67,11 @@ test('各时区转换为 UTC，异常未来时间拒绝', () => {
 });
 
 test('非法坐标拒绝，合法零坐标保留', async () => {
+  for (const pair of ['lat=0&lon=', 'lat=12abc&lon=30', 'lat=0x50&lon=1', 'lat=91&lon=80', 'lat=0&lon=181', 'lat=36']) {
+    const req = new Request('http://localhost/?' + pair);
+    assert.equal(__test.resolvePoint(req), null);
+    assert.equal((await handleWeather(req)).status, 400);
+  }
   for (const route of ['heat?lat=&lon=0', 'cyclones?lat=12junk&lon=0', 'disasters?city=unknown']) {
     const result = await query(route, context(() => assert.fail('invalid input must not fetch')));
     assert.equal(result.status, 400);
@@ -252,6 +258,31 @@ test('上游故障仅在 2×TTL 内回退旧缓存，保留原获取时间', asy
   assert.equal(stale.body.as_of, initial.body.as_of);
   now += 3600_000;
   assert.equal((await query('flood?city=beijing', ctx)).status, 502);
+});
+
+test('坐标定位仅在坐标吻合时使用八城名称，邻近城市不冒用北京标签', () => {
+  const resolve = point => __test.resolvePoint(new Request('http://localhost/?' + point));
+  for (const point of ['lat=39.1333&lon=117.2', 'lat=38.0428&lon=114.5149']) {
+    assert.equal(resolve(point).city, '');
+  }
+  assert.equal(resolve('lat=39.9042&lon=116.4074').city, '北京');
+  assert.equal(resolve('city=beijing').city, '北京');
+});
+
+test('冻结样例按地点精确匹配，未知地点、缺坐标和缺一轴均不得借用其他城市', async () => {
+  const manifest = JSON.parse(await readFile(root + 'data/samples/manifest.json', 'utf8'));
+  const { lookupSample } = createSampleReplay(manifest, () => assert.fail());
+  const forecast = 'https://api.open-meteo.com/v1/forecast?current=temperature_2m,weather_code';
+  const air = 'https://air-quality-api.open-meteo.com/v1/air-quality?current=pm2_5,pm10,ozone,us_aqi&hourly=pm2_5&past_days=2&forecast_days=1';
+  for (const endpoint of [forecast, air]) {
+    for (const suffix of ['', '&latitude=39.9042xxx&longitude=116.4074', '&latitude=39.9042', '&latitude=31.2304&longitude=121.4737',
+      '&latitude=30.5928&longitude=114.3055', '&latitude=23.1291&longitude=113.2644']) {
+      assert.equal(lookupSample(new URL(endpoint + suffix)), null, suffix);
+    }
+    const bj = lookupSample(new URL(endpoint + '&latitude=39.9042&longitude=116.4074'));
+    assert.equal(bj.lat, 39.9042);
+    assert.equal(bj.lon, 116.4074);
+  }
 });
 
 test('样例回放保留原始字节和日期，未知源失败', async () => {

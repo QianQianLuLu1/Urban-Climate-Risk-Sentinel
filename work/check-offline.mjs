@@ -412,21 +412,29 @@ function testHiddenTabPause() {
   ok(blocks.length === 1, 'index.html 恰有 1 处 visibilitychange 监听负责暂停图层轮询', blocks.length);
   if (blocks.length !== 1) return;
 
-  const drive = (active, hidden) => {
+  const drive = (active, hidden, { loading = false, tour = false } = {}) => {
     const calls = [];
     const listeners = [];
+    const GE = {
+      active, loading, booted:!loading, viewer:{useDefaultRenderLoop:active},
+      tour:{on:tour, timer:tour ? 12 : 0, busy:tour && hidden, idx:3}, flight:tour && hidden
+    };
     const document = {
       hidden,
       addEventListener: (type, fn) => { if (type === 'visibilitychange') listeners.push(fn); },
     };
     vm.runInNewContext(blocks[0], {
       document,
-      GE: { active },
+      GE,
       geStopTimers: () => calls.push('stop'),
       geStartTimers: () => calls.push('start'),
+      clearTimeout: timer => { if (timer) calls.push('clear-' + timer); },
+      geTourAllowed: () => true,
+      geCancelFlight: () => calls.push('cancel'),
+      geTourRun: resume => calls.push(resume ? 'resume' : 'restart'),
     });
     listeners.forEach((fn) => fn());
-    return { calls: calls.join(','), registered: listeners.length };
+    return { calls: calls.join(','), registered: listeners.length, tour:GE.tour, rendering:GE.viewer.useDefaultRenderLoop };
   };
 
   const hiddenState = drive(true, true);
@@ -438,6 +446,14 @@ function testHiddenTabPause() {
   const inactiveState = drive(false, true);
   ok(inactiveState.calls === '',
     '上帝视角未开启时隐藏 → 不触碰计时器，不介入 Three.js 主循环', inactiveState);
+  const paused = drive(true, true, {tour:true});
+  ok(paused.calls === 'stop,clear-12,cancel' && paused.tour.on && !paused.tour.timer &&
+    !paused.tour.busy && paused.tour.idx === 2 && !paused.rendering,
+    '隐藏时暂停导览并记住未完成的目标，不修改用户选择', paused);
+  const resumed = drive(true, false, {tour:true});
+  ok(resumed.calls === 'start,resume' && resumed.rendering,
+    '恢复可见时接续原有导览，不从头播放', resumed);
+  ok(drive(true, false, {loading:true}).calls === '', '引擎正在加载时不提前启动图层或导览');
 }
 
 async function main() {

@@ -15,10 +15,16 @@
 | [pbf](https://github.com/mapbox/pbf) | 3.3.0 | MIT | GTFS-RT `.pb` 浏览器端解码；本地 `vendor/pbf/3.3.0/`。保留来源、版本和适用许可声明。 |
 | [i18next](https://www.i18next.com/) | 27.2.7 | MIT | 六语初始化、回退与插值；本地 `vendor/i18next/27.2.7/`。UMD 与 `vendor/i18next/27.2.7/LICENSE` 必须一同保留。 |
 | [auto-animate](https://github.com/formkit/auto-animate) | 0.10.2 | MIT © FormKit | 气候智能体报告区各板块内容切换过渡（`index.html` 内 `maZoneAnimate` 按需加载）；本地 `vendor/auto-animate/0.10.2/`（`index.min.js` + `LICENSE`）。零运行时依赖；离线预览版由 `work/build-standalone.mjs` 做 ESM→全局最小变换后内联为 `window.__AUTO_ANIMATE__`。加载失败即降级为 CSS 过渡，不得移除 `LICENSE` 文件。 |
+| [uPlot](https://github.com/leeoniya/uPlot/tree/1.6.32) | 1.6.32 | MIT © Leon Sorokin | 时间序列绘图。本地 `vendor/uplot/1.6.32/` 保存 JS、CSS 和 LICENSE，预览版一并内联。 |
+| [cn-division](https://github.com/kk-418/cn-division) | 2026.0.1 | MIT | 构建期采用地名与代码，保留 `data/china/LICENSE.cn-division.txt`。 |
 
 MIT 与 Apache-2.0 不要求额外的屏显署名，但“不要求 UI 署名”不等于可以删除版权、许可或 NOTICE。修改依赖版本、来源或镜像时，必须同步更新锁定基线并重新核对许可。
 
 ## 二、必须保留的 UI 与数据归因
+
+- 中国全境展签保留地名源和代表点编号，GeoNames 采用 CC BY 4.0，Wikidata 结构化坐标采用 CC0。代表点经过选择和舍入。NOAA ETOPO1 高程数据经降采样、量化与着色，仅作地形参考。
+- 回放来源面板标明 Open-Meteo 及 ERA5、ECMWF IFS，给出原查询、时间和加工说明。台风定点标明 JMA · RSMC Tokyo，官方记录分别链接原文。授权链接与加工范围见 [数据源台账](DATA_SOURCES.md)。
+- 单文件预览的 `preview-licenses` 数据块保留所内联库和 cn-division 的许可全文。重新生成预览请使用 `npm run build:preview`。
 
 以下文案是当前接口或界面的归因契约。图层关闭时可以移除对应动态 credit；图层开启、数据展示或简报生成时不得隐去适用署名。
 

@@ -15,7 +15,7 @@ try {
   const autonyms = { ar: 'العربية', zh: '中文', en: 'English', fr: 'Français', ru: 'Русский', es: 'Español' };
   for (const [language, label] of Object.entries(autonyms)) {
     const count = html.split(`<option value="${language}">${label}</option>`).length - 1;
-    if (count < 2) throw new Error(`语言选择器缺少 ${language} autonym（应至少出现在 Header 与 MA Header）`);
+    if (count !== 1) throw new Error(`语言选择器缺少或不唯一 ${language} autonym（应仅在设置面板出现 1 次，实际 ${count} 次）`);
   }
   if (html.includes('id="btnLang"')) throw new Error('旧二态语言按钮仍未移除');
   const resourceAt = html.indexOf('src="./src/locales/resources.generated.js"');

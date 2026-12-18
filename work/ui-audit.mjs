@@ -271,8 +271,17 @@ async function visible(page, sel) {
 async function setLang(page, lang) {
   const cur = await page.$eval('#langSelect', (el) => el.value).catch(() => null);
   if (!cur || cur === lang) return;
-  await page.selectOption('#langSelect', lang, { timeout: 5000 });
+  const opened = !(await visible(page, '#settings'));
+  if (opened) {
+    await page.click('#btnSettings', { timeout: 5000 });
+    await page.waitForSelector('#settings:not([hidden])', { timeout: 3000 });
+  }
+  await page.selectOption('#settings #langSelect', lang, { timeout: 5000 });
   await sleep(700);
+  if (opened) {
+    await page.click('#btnSettings', { timeout: 3000 }).catch(() => {});
+    await sleep(300);
+  }
 }
 async function setTheme(page, theme) {
   const cur = await page.evaluate(() => document.documentElement.getAttribute('data-theme') || 'dark');

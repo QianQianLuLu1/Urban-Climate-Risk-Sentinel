@@ -1,12 +1,14 @@
 # 城市气候风险哨兵
 
-城市气候风险哨兵是一个本地优先的交互式三维地球应用，将城市天气、汇率、气候风险工具、多智能体研判与 SDG 13（气候行动）指标背景放在同一界面中。当前应用根目录就是本文件所在目录；本文是项目唯一入口。
+城市气候风险哨兵是一个本地优先的三维地球应用。转动地球选城，查看当前天气与多灾种证据，或在历史事件里逐小时比较城市、模型与官方记录。适合课堂演示、公开资料核对和研究入门。
 
 应用用于信息展示、演示与研究辅助，不提供实时预警或生产级服务保障。天气、灾害和卫星图层取决于上游数据可用性；冻结样例保留原始采集时间，不应作为当前观测或真实决策依据。
 
 ## 核心能力
 
-- **三维地球与日地视角**：展示 193 个首都的名称与经纬度，并为北京、东京、新加坡、巴黎、伦敦、纽约、里约、悉尼提供城市展签、天气和汇率。支持地球自转、缩放、城市定位、太阳与公转轨道演示。
+- **城市探索**提供精选八城、193 个世界首都和中国全境三个入口。中国全境可按 34 个省级行政区下钻至 418 个代表点，支持中文、拼音、首字母与常用别名检索。精选八城与这些代表点都能发起研判，北京共用原有档案。香港和澳门另有可放大选点的局部位置图。
+- **事件回放**内置河南特大暴雨、京津冀高温、台风“摩羯”和台风“海贝思”。拖动逐小时时间轴可联动地球、太阳方向、城市读数及台风路径。支持固定时刻比较、逐源查证、CSV 导出和回放链接。也可在气候智能体中输入“回放郑州和新乡 2021年7月20日17时”。详见[口径与复现方法](data/ATLAS.md)。
+- **三维地球与日地视角**保留自转、缩放、城市展签、天气与汇率、太阳与公转轨道演示。设置中的地形起伏基于 NOAA ETOPO1，可随时关闭。
 - **气候风险工具箱**：提供极端温度、空气质量、洪涝、气旋、地震、野火、灾害事件七类风险工具，以及 SDG 国家背景和源健康状态接口。响应统一携带证据、来源、时间、数据模式和免责声明。
 - **多智能体研判**：按“规划 → 工具调用 → 证据校验 → 风险简报”执行，默认覆盖七类灾种与 SDG 背景。综合等级只采用已评级且有明确等级的风险项；证据不足不等同于低风险，SDG 背景不参与城市评级。
 - **上帝视角**：在主版本中以 Cesium 影像地球叠加卫星、灾害、气象、交通等图层，并提供视觉风格切换、航线巡检与座舱跟随等视角能力。该功能需要 WebGL2，部分图层由浏览器直接访问上游。
@@ -21,12 +23,13 @@
 | 打开方式 | `node serve.mjs` 后访问 `http://localhost:8787` | 可直接以 `file://` 打开，也可经 HTTP 打开 |
 | 渲染 | Three.js `WebGPURenderer` 优先；失败后尝试 WebGL2，最终回退 `WebGLRenderer` | 构建时内联 `three.module.js` 的 WebGL 构建，不使用 WebGPU |
 | 大气与晨昏线 | TSL 节点材质优先，GLSL 兜底 | 使用预览版内联 WebGL 构建与 GLSL 路径 |
-| 数据与接口 | 在线访问真实上游；离线模式重放 `data/samples/` | `file://` 恒用内联冻结样例；HTTP 下先探测主版本 `/api/health` |
+| 名录与历史事件 | 读取本地名录与事件索引，按需载入各事件数据 | 内联全部名录、事件、台风定点、地形和图表库，可断网使用 |
+| 当前天气与研判 | 在线访问公开数据源，离线模式重放 `data/samples/` | 双击打开时使用冻结样例。通过 HTTP 打开时先探测主版本 `/api/health` |
 | HTTP 预览行为 | 由本地服务器提供全部 `/api/*` | 识别到主版本服务器后，`/api/*` 通过 `RAW_FETCH` 透传真实服务器，**包括 `/api/llm/*`**；探测失败则使用内联样例与本地 LLM 语义 |
 | 上帝视角 | 支持，需 WebGL2 | 不包含 |
 | 维护方式 | 源码入口 | `work/build-standalone.mjs` 的生成产物，不手工编辑 |
 
-预览版内联天气、汇率、气候和 LLM 的真实核心代码，以及冻结样例和 SDG 快照。它只替换数据来源，不放宽参数校验、白名单或风险契约。纯静态托管若没有可识别的主版本健康接口，会自动使用内联样例；未覆盖的数据源返回不可达，不伪造观测。
+事件资料有独立时间轴，不会写入当前风险档案。离线天气样例覆盖精选八城，其他地点会标明缺口，不会借用相邻城市的天气。全球事件资料仍可按位置过滤。预览版内联天气、汇率、气候与 LLM 核心代码以及 SDG 快照，保留同样的参数校验、白名单和风险契约。
 
 主版本无 LLM 密钥或上游调用失败时，会明确降级到本地规则规划器。预览版经 HTTP 连接主版本时，LLM 行为由真实服务器及其密钥配置决定，不能据此断定预览版始终使用本地规划。
 
@@ -59,7 +62,7 @@ offline-preview/城市气候风险哨兵-离线预览.html
 http://localhost:8787/offline-preview/城市气候风险哨兵-离线预览.html
 ```
 
-离线边界：`--offline` 或 `GE_OFFLINE=1` 只保证服务端代理不访问上游；页面 `?offline=1` 只影响本页 `/api/*` 请求。上帝视角中的浏览器直连图层仍可能外联。只有以 `file://` 打开的单 HTML 预览版保证零 HTTP/HTTPS 外联。
+需要断网使用时，双击[单文件预览](offline-preview/城市气候风险哨兵-离线预览.html)。页面在 `file://` 下不主动发起 HTTP 或 HTTPS 请求。点击地名、数据源和官方记录的外部链接需要网络。主版本的 `--offline` 或 `GE_OFFLINE=1` 仅约束服务端代理，`?offline=1` 仅影响本页的 `/api/*` 请求。上帝视角中的浏览器直连图层仍可能外联。
 
 五分钟操作步骤见 [QUICKSTART.md](QUICKSTART.md)；完整环境、接口和部署边界见 [ENVIRONMENT.md](ENVIRONMENT.md)。
 
@@ -87,12 +90,16 @@ http://localhost:8787/offline-preview/城市气候风险哨兵-离线预览.html
 | 黄昏线 | 开 / 关 |
 | 显示太阳 | 开 / 关；只控制太阳本体，不改变光照方向 |
 | 上帝视角 | 开 / 关；主版本且支持 WebGL2 时可用 |
-| 界面动效 | 开 / 关 |
-| 玻璃质感 | 开 / 关；不支持 `backdrop-filter` 时锁定 |
+| 动态效果 | 开 / 关。系统开启「减少动态效果」时自动暂停 |
+| 高级材质 | 开 / 关。浏览器不支持实时背景模糊时锁定为实色 |
+| 材质强度 | 真实 / 自然（默认） / 柔和 |
 | 浅色模式 | 开 / 关 |
-| 写实行星贴图 | 开 / 关；主版本日地视角使用，素材取自 `assets/planets/`，离线预览版不内置 |
+| 地形起伏 | 开 / 关。可用时默认显示，浏览器无法解压时保留矢量地球 |
+| 写实行星贴图 | 开 / 关。主版本日地视角使用，素材取自 `assets/planets/`，离线预览版不内置 |
 
-设置存储使用物理 `localStorage` 的 `earth.*` 前缀，例如 `earth.res`、`earth.fps`、`earth.atmo`、`earth.term`、`earth.sun`、`earth.godseye`、`earth.anims`、`earth.glass`、`earth.light`、`earth.ptex`；语言选择使用 `earth.lang`。上帝视角与智能体另有会话与偏好键，同样带 `earth.` 前缀：`earth.ge_style`、`earth.ge_starlink`、`earth.ge_radar_alpha`、`earth.ge_imagery_date`、`earth.ge_route_kind`、`earth.ge_cockpit`、`earth.ge_detect`、`earth.ge_tour`、`earth.ma_provider`、`earth.ma_tts`，以及承载研判档案的 `earth.ma_profiles`。隐私模式或存储配额异常时静默跳过持久化。清除站点数据可重置设置、分享用图层状态与研判档案。
+在「设置 → 外观」中选择材质。真实保留较多背景细节，自然兼顾透色与文字清晰度，柔和进一步模糊背景。未手动选择时，高级材质跟随系统的降低透明度偏好。开启高级材质和动态效果后，按下玻璃表面的按钮可在接触处看到短暂光晕。拖动地球或时间轴时不会触发。
+
+设置存储使用物理 `localStorage` 的 `earth.*` 前缀，例如 `earth.res`、`earth.fps`、`earth.atmo`、`earth.term`、`earth.sun`、`earth.godseye`、`earth.anims`、`earth.glass`、`earth.glassLevel`、`earth.light`、`earth.ptex`；语言选择使用 `earth.lang`。上帝视角与智能体另有会话与偏好键，同样带 `earth.` 前缀：`earth.ge_style`、`earth.ge_starlink`、`earth.ge_radar_alpha`、`earth.ge_imagery_date`、`earth.ge_route_kind`、`earth.ge_cockpit`、`earth.ge_detect`、`earth.ge_tour`、`earth.ma_provider`、`earth.ma_tts`，以及承载研判档案的 `earth.ma_profiles`。隐私模式或存储配额异常时静默跳过持久化。清除站点数据可重置设置、分享用图层状态与研判档案。
 
 ## 目录结构
 
@@ -107,6 +114,10 @@ http://localhost:8787/offline-preview/城市气候风险哨兵-离线预览.html
 ├── offline-preview/                   单 HTML 预览版生成目录
 ├── vendor/                            本地第三方运行时与供应链基线
 ├── src/locales/                       六语 JSON 与 resources.generated.js
+├── data/china/                        中国全境名录与 cn-division 许可
+├── data/events/                       历史事件索引、模型时序与 JMA 最佳路径
+├── data/relief/                       NOAA ETOPO1 降采样高程与水深
+├── data/ATLAS.md                      代表点、证据口径、复现与维护
 ├── data/climate/                      SDG 指标快照
 ├── data/samples/                      冻结样例、manifest 与上游格式快照
 ├── assets/planets/                    日地视角写实行星贴图与 SHA-256 基线
@@ -126,7 +137,7 @@ http://localhost:8787/offline-preview/城市气候风险哨兵-离线预览.html
 └── MAP-COMPLIANCE-NOTES.md            底图地理数据说明
 ```
 
-当前目录是 Git 仓库：分支 `master`，远端 `origin` 指向 GitHub 上的 `Urban-Climate-Risk-Sentinel`，`.gitignore` 已受跟踪并忽略 `.env`、`*.log`、`work/ui-audit-*/`、本地 Agent 状态目录与 `node_modules/`。提交历史、tracked 范围与可恢复性一律以 `git log`、`git ls-files`、`git check-ignore` 的实际输出为准，不在本文固定。仍未建立 `.gitattributes`，当前也没有 Supabase 本地配置（`supabase/config.toml`）。忽略规则不等于密钥保护已经完成，提交前仍需核对 `git status` 与 `git diff --staged`。
+当前目录是 Git 仓库：分支 `master`，远端 `origin` 指向 GitHub 上的 `Urban-Climate-Risk-Sentinel`，`.gitignore` 已受跟踪并忽略 `.env`、`*.log`、`work/ui-audit-*/`、本地 Agent 状态目录与 `node_modules/`。提交历史、tracked 范围与可恢复性一律以 `git log`、`git ls-files`、`git check-ignore` 的实际输出为准，不在本文固定。`.gitattributes` 保持依赖文件的上游字节和历史数据的 LF 行尾。当前没有 Supabase 本地配置（`supabase/config.toml`）。忽略规则不等于密钥保护已经完成，提交前仍需核对 `git status` 与 `git diff --staged`。
 
 ## 验证与构建
 
@@ -136,7 +147,7 @@ http://localhost:8787/offline-preview/城市气候风险哨兵-离线预览.html
 npm start                   # node serve.mjs
 npm run start:offline       # node serve.mjs --offline
 npm run validate            # check-locales + check-html
-npm run verify              # 提交前唯一门禁：串行跑 11 段检查
+npm run verify              # 串行检查，含名录、事件、代表点、地形和预览漂移
 npm run locales:check       # 六语键、占位符、引用与生成漂移
 npm run locales:build       # 确定性生成 resources.generated.js
 npm run check:i18n          # i18n 单元测试
@@ -147,7 +158,13 @@ npm run check:offline       # 离线与预览运行时检查
 npm run check:backend       # 后端确定性回归
 npm run check:climate       # 不访问上游的气候单元检查
 npm run check:llm           # 不调用真实密钥的 LLM 单元检查
-npm run build:preview       # 检查六语资源并重建单 HTML 预览产物
+npm run check:atlas         # 名录、事件、缺测、差值和 CSV
+npm run check:locations     # 本地替身核验全部代表点发出的查询坐标
+npm run check:events        # 校验事件与本地包哈希
+npm run check:relief        # 核对地形网格与关键位置
+npm run build:preview       # 校验数据后重建单 HTML 预览产物
+npm run check:preview       # 只比较生成物，保留现有文件
+npm run check:atlas:gui     # 需 work/gui 依赖，含断网测试
 npm run pack                # 生成分发 ZIP（先跑 --dry-run 审阅清单）
 npm run fetch:vendor        # 重新落地依赖，需要网络
 npm run fetch:planets       # 下载日地视角写实贴图，需要网络
@@ -176,7 +193,7 @@ node --test work/check-pack.mjs
 node work/pack.mjs --dry-run
 ```
 
-文件清单、原始体积和压缩后大小以该命令输出为准。打包器会检查必需文件、疑似密钥、体积上限与 ZIP CRC，但这些检查不能替代人工复核。正式 `npm run pack` 会写出压缩包：`.git/`、`node_modules/`、环境文件（保留 `.env.example`）与本地 Agent 状态目录（`.mimosa/`、`.qoder/`、`.zcode/`）由排除规则自动跳过，但日志、PDF/PPTX 和 `work/ui-audit-*` 一类审计目录不在其中，正式打包前先跑一次 `--dry-run` 审阅完整清单。
+文件清单和体积以命令输出为准。正式执行 `npm run pack` 前，先审阅 `--dry-run` 列出的文件。打包器会检查地点、四个事件、地形、图表库和其他必需文件，同时校验疑似密钥、体积上限和 ZIP CRC。`.git/`、依赖目录、环境文件（保留 `.env.example`）、本地 Agent 状态、日志、常见私钥文件、`work/ui-audit-*/` 及 GUI 生成物会自动跳过。请另行确认临时文档、PDF 和 PPTX 的归属。
 
 ## 许可证
 

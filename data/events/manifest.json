@@ -1,0 +1,343 @@
+{
+  "version": 1,
+  "sources": {
+    "era5": {
+      "name": "ERA5",
+      "provider": "Open-Meteo",
+      "grid": "0.25°",
+      "resolutionKm": 25
+    },
+    "ecmwf_ifs": {
+      "name": "ECMWF IFS",
+      "provider": "Open-Meteo",
+      "grid": "0.1°",
+      "resolutionKm": 9
+    }
+  },
+  "units": {
+    "precipitation": "mm",
+    "temperature_2m": "°C",
+    "wind_speed_10m": "m/s"
+  },
+  "docs": {
+    "henan": "https://www.mem.gov.cn/xw/bndt/202201/t20220121_407135.shtml",
+    "heat": "https://www.beijing.gov.cn/fuwu/bmfw/sy/jrts/202306/t20230623_3143448.html",
+    "yagi": "https://www.cma.gov.cn/zfxxgk/gknr/qxbg/202503/W020250302606211127018.pdf#page=43",
+    "landfall": "https://wap.sasac.gov.cn/n2588020/n2877938/n2879597/n30275940/c31624590/content.html",
+    "hagibis": "https://www.data.jma.go.jp/stats/data/bosai/report/2019/20191012/20191012.html"
+  },
+  "cases": [
+    {
+      "id": "henan",
+      "start": "2021-07-17",
+      "days": 7,
+      "offset": 8,
+      "metric": "precipitation",
+      "cities": [
+        "cn-410100",
+        "cn-410700",
+        "cn-410600",
+        "cn-410500"
+      ],
+      "records": [
+        {
+          "key": "zhengzhou",
+          "kind": "station",
+          "city": "cn-410100",
+          "from": "2021-07-20T08:00:00Z",
+          "at": "2021-07-20T09:00:00Z",
+          "value": 201.9,
+          "unit": "mm",
+          "references": [
+            "henan"
+          ]
+        }
+      ],
+      "first": 1626451200,
+      "count": 168,
+      "path": "henan-v1.json",
+      "sha256": "246d67c08caa215659ef7998b50fe269f8691048b73c0c7417520bcecd69ac1a"
+    },
+    {
+      "id": "heat",
+      "start": "2023-06-20",
+      "days": 6,
+      "offset": 8,
+      "metric": "temperature_2m",
+      "cities": [
+        "beijing",
+        "cn-120000",
+        "cn-130100"
+      ],
+      "records": [
+        {
+          "key": "nanjiao",
+          "kind": "station",
+          "city": "beijing",
+          "at": "2023-06-22T07:19:00Z",
+          "value": 41.1,
+          "unit": "°C",
+          "references": [
+            "heat"
+          ]
+        }
+      ],
+      "first": 1687190400,
+      "count": 144,
+      "path": "heat-v1.json",
+      "sha256": "537d6f8e9a1a87ab0ddd55aee85225d550488b7babbdd385c500a40cc3ed7dd0"
+    },
+    {
+      "id": "yagi",
+      "start": "2024-09-04",
+      "days": 5,
+      "offset": 8,
+      "metric": "wind_speed_10m",
+      "cities": [
+        "cn-469005",
+        "cn-460100",
+        "cn-440800",
+        "cn-450500"
+      ],
+      "storm": "2411",
+      "records": [
+        {
+          "key": "wenchang",
+          "kind": "cyclone",
+          "city": "cn-469005",
+          "at": "2024-09-06T08:20:00Z",
+          "value": 62,
+          "unit": "m/s",
+          "references": [
+            "yagi",
+            "landfall"
+          ]
+        },
+        {
+          "key": "xuwen",
+          "kind": "cyclone",
+          "city": "cn-440800",
+          "at": "2024-09-06T14:20:00Z",
+          "value": 58,
+          "unit": "m/s",
+          "references": [
+            "yagi",
+            "landfall"
+          ]
+        }
+      ],
+      "first": 1725379200,
+      "count": 120,
+      "path": "yagi-v1.json",
+      "sha256": "b588bcabe52b1ce24d6a7d7a9161f12eb3a6b26251a519a79113df38a4ae442d"
+    },
+    {
+      "id": "hagibis",
+      "start": "2019-10-10",
+      "days": 4,
+      "offset": 9,
+      "metric": "wind_speed_10m",
+      "cities": [
+        "tokyo"
+      ],
+      "storm": "1919",
+      "records": [
+        {
+          "key": "izu",
+          "kind": "before",
+          "at": "2019-10-12T10:00:00Z",
+          "references": [
+            "hagibis"
+          ]
+        },
+        {
+          "key": "transition",
+          "kind": "cyclone",
+          "at": "2019-10-13T03:00:00Z",
+          "references": [
+            "hagibis"
+          ]
+        }
+      ],
+      "first": 1570633200,
+      "count": 96,
+      "path": "hagibis-v1.json",
+      "sha256": "2b2aa8b06e373f85512cbc165c8504526780d65490a39441dc3551bc81597199"
+    }
+  ],
+  "overview": {
+    "model": "ecmwf_ifs",
+    "city": "cn-410100",
+    "metric": "precipitation",
+    "values": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0.1,
+      0,
+      0.5,
+      0.4,
+      0,
+      0.1,
+      0.2,
+      0.1,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0.1,
+      0.1,
+      0.2,
+      0,
+      0.1,
+      0.2,
+      0.1,
+      0.1,
+      0.1,
+      0.1,
+      0.1,
+      0.2,
+      1.1,
+      2,
+      1.7,
+      0.9,
+      1.4,
+      1.3,
+      1.7,
+      1.5,
+      2,
+      2.5,
+      2,
+      2.3,
+      1.8,
+      1.9,
+      1.2,
+      1.1,
+      0.5,
+      0.5,
+      0.5,
+      0.7,
+      0.9,
+      0.3,
+      0.2,
+      0.2,
+      1.9,
+      0.2,
+      0.4,
+      1.7,
+      3.4,
+      3.5,
+      4.3,
+      4.4,
+      5.2,
+      4.4,
+      5.7,
+      5.2,
+      3.9,
+      4.1,
+      4,
+      4.3,
+      17.6,
+      19.3,
+      11.4,
+      6,
+      6.5,
+      4.6,
+      1.7,
+      0.8,
+      0.7,
+      1.3,
+      1.8,
+      2,
+      5.9,
+      6.8,
+      7,
+      6.3,
+      6.1,
+      7.7,
+      8.6,
+      7.9,
+      7.4,
+      12.1,
+      10.4,
+      7.6,
+      4,
+      1.8,
+      0.7,
+      0.4,
+      0.6,
+      1,
+      0.8,
+      0.9,
+      3.4,
+      2.1,
+      2,
+      3.5,
+      3.3,
+      1.7,
+      1,
+      1.4,
+      2.4,
+      2.6,
+      1.1,
+      0.1,
+      0.2,
+      0.2,
+      0.3,
+      0.1,
+      0.1,
+      0.1,
+      0.1,
+      0,
+      0,
+      0.1,
+      0.1,
+      0,
+      0,
+      0,
+      0,
+      0,
+      1,
+      0.2,
+      0.6,
+      0.5,
+      0.7,
+      0.8,
+      1.6,
+      2.2,
+      2.1,
+      2.2,
+      1.2,
+      0.4,
+      0,
+      0,
+      0.1,
+      0.3,
+      0,
+      0,
+      0,
+      0.1,
+      0,
+      0.7,
+      0.1,
+      0,
+      0,
+      0,
+      0.1
+    ]
+  }
+}

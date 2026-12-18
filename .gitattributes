@@ -1,0 +1,7 @@
+# 文件哈希对应上游原始字节，克隆到 Windows 时也保持一致。
+vendor/** -text
+vendor/VENDORS.md text eol=lf
+vendor/vendor-lock.json text eol=lf
+data/events/*.json text eol=lf
+data/china/*.json text eol=lf
+data/relief/*.bin binary

@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "generated_at": "2026-12-04T08:39:33.262Z",
+  "generated_at": "2026-12-16T08:49:47.449Z",
   "note": "vendor 供应链基线：任一文件 SHA-256 变化即视为漂移；改本文件必须同步核对来源 URL 与版本。",
   "entries": {
     "vendor/auto-animate/0.10.2/index.min.js": {
@@ -1932,6 +1932,26 @@
       "sha256": "faabb4e8dfd9235ee4a9fd7c9a3d75f90f1689dbd4944bd6fd32117dacec5f93",
       "bytes": 40504,
       "source": "https://cdn.jsdelivr.net/npm/three@0.185.0/examples/jsm/controls/OrbitControls.js"
+    },
+    "vendor/three/0.185.0/LICENSE": {
+      "sha256": "8b378ebe60e2fe500158cb0ac71cb5e8b7d92953c2abcc63a0eb90499653b5bc",
+      "bytes": 1081,
+      "source": "https://unpkg.com/three@0.185.0/LICENSE"
+    },
+    "vendor/uplot/1.6.32/LICENSE": {
+      "sha256": "8f989229699b4fe2f1a0432d0e9edc338a8a911e250e2d1b01ecd770a5f5b1bd",
+      "bytes": 1078,
+      "source": "https://registry.npmjs.org/uplot/-/uplot-1.6.32.tgz"
+    },
+    "vendor/uplot/1.6.32/uPlot.iife.min.js": {
+      "sha256": "19c8d4c6ad88929a79f4ae49d6f7161566dfd0ba3d15cc495e974f787eb78f1f",
+      "bytes": 51081,
+      "source": "https://registry.npmjs.org/uplot/-/uplot-1.6.32.tgz"
+    },
+    "vendor/uplot/1.6.32/uPlot.min.css": {
+      "sha256": "df630c6a8d6f8eeaff264b50f73ce5b114f646ffd9a0bb74f049b0a00135fa04",
+      "bytes": 1857,
+      "source": "https://registry.npmjs.org/uplot/-/uplot-1.6.32.tgz"
     }
   },
   "tarballs": {
@@ -1950,6 +1970,14 @@
       "integrity": "sha512-q3XlM8YSo6Nmomd+MQ4JPGJGvhgHwfCRXNeFrM8l0F4TuIuoJBqhCxQrdGDHNMjObRuw5O0ReuU968ZeMVlfnw==",
       "sha256": "8c656080bbf0f05d47de348f308068d19eccf82798761779a90109ad5e2cafe5",
       "bytes": 150156
+    },
+    "uplot@1.6.32": {
+      "version": "1.6.32",
+      "license": "MIT",
+      "url": "https://registry.npmjs.org/uplot/-/uplot-1.6.32.tgz",
+      "integrity": "sha512-KIMVnG68zvu5XXUbC4LQEPnhwOxBuLyW1AHtpm6IKTXImkbLgkMy+jabjLgSLMasNuGGzQm/ep3tOkyTxpiQIw==",
+      "sha256": "4b8a8191e425658e3ea8c8c1314b0fc679c861ee3a1af2b20c7b16ba50b5133d",
+      "bytes": 164279
     }
   }
 }

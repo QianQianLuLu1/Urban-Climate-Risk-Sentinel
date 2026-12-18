@@ -207,8 +207,17 @@ async function waitBoot(p, timeout = 30000) {
 }
 async function setLang(p, lang) {
   if (!lang || lang === 'zh') return;
-  await p.selectOption('#langSelect', lang).catch(() => {});
+  const opened = !(await p.locator('#settings').isVisible().catch(() => false));
+  if (opened) {
+    await p.click('#btnSettings', { timeout: 4000 }).catch(() => {});
+    await sleep(400);
+  }
+  await p.selectOption('#settings #langSelect', lang).catch(() => {});
   await sleep(500);
+  if (opened) {
+    await p.click('#btnSettings', { timeout: 3000 }).catch(() => {});
+    await sleep(300);
+  }
 }
 async function setTheme(p, theme) {
   const cur = await p.evaluate(() => document.documentElement.getAttribute('data-theme'));

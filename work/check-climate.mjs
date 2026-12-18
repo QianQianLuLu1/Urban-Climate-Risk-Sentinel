@@ -61,7 +61,9 @@ section('单元：JSONP 剥壳与定位解析');
   const pt = __test.resolvePoint(fakeReq('?city=beijing'));
   ok(pt && pt.lat === 39.9042 && pt.city === '北京', '八城白名单定位');
   const pt2 = __test.resolvePoint(fakeReq('?lat=39.9&lon=116.4'));
-  ok(pt2 && pt2.city === '北京' && pt2.lat === 39.9, 'lat/lon 就近匹配八城标签');
+  ok(pt2 && pt2.city === '' && pt2.lat === 39.9, '自定义坐标保留原位置，不猜测附近的八城标签');
+  const exact = __test.resolvePoint(fakeReq('?lat=39.9042&lon=116.4074'));
+  ok(exact && exact.city === '北京', '精确匹配八城坐标才补展示标签');
   ok(__test.resolvePoint(fakeReq('?lat=999&lon=0')) === null, '非法坐标拒绝');
 }
 

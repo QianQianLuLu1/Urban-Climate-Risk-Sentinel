@@ -14,6 +14,12 @@
     "locales:build": "node work/build-locales.mjs",
     "locales:check": "node work/check-locales.mjs",
     "check:i18n": "node --test work/i18n.test.mjs",
+    "check:atlas:gui": "node work/gui-atlas.mjs",
+    "check:atlas": "node --test work/check-atlas.test.mjs",
+    "check:relief": "node work/build-relief.mjs --check",
+    "check:locations": "node work/check-location-contract.mjs",
+    "check:events": "node work/build-events.mjs --check",
+    "check:preview": "node work/build-standalone.mjs --check",
     "check:orbit": "node --test work/check-orbit.test.mjs",
     "check:vendor": "node work/fetch-vendor.mjs --check",
     "check:vendor:outdated": "node work/fetch-vendor.mjs --report-outdated",
@@ -25,8 +31,8 @@
     "fetch:vendor": "node work/fetch-vendor.mjs",
     "fetch:planets": "node work/fetch-planet-textures.mjs",
     "sample:data": "node work/build-sample-data.mjs",
-    "build:preview": "node work/check-locales.mjs && node work/build-standalone.mjs",
+    "build:preview": "node work/check-locales.mjs && node --test work/check-atlas.test.mjs && node work/build-relief.mjs --check && node work/build-standalone.mjs",
     "pack": "node work/check-locales.mjs && node work/pack.mjs",
-    "verify": "node work/check-locales.mjs && node work/check-html.mjs && node --test work/check-orbit.test.mjs && node --test work/i18n.test.mjs && node --test work/check-backend.mjs && node work/check-climate.mjs --no-integration && node work/check-llm.mjs --no-integration && node --test work/check-pack.mjs && node --test work/async-utils.test.mjs && node work/check-offline.mjs && node work/fetch-vendor.mjs --check"
+    "verify": "node work/check-locales.mjs && node work/check-html.mjs && node --test work/check-orbit.test.mjs && node --test work/i18n.test.mjs && node --test work/check-backend.mjs && node work/check-climate.mjs --no-integration && node work/check-llm.mjs --no-integration && node --test work/check-pack.mjs && node --test work/async-utils.test.mjs && node --test work/check-atlas.test.mjs && node work/build-relief.mjs --check && node work/check-location-contract.mjs && node work/check-offline.mjs && node work/fetch-vendor.mjs --check && node work/build-standalone.mjs --check"
   }
 }

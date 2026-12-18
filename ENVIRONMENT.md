@@ -5,7 +5,7 @@
 ## 1. 当前环境事实
 
 - 应用根目录就是本文件所在目录。
-- 当前目录是 Git 仓库：分支 `master`，远端 `origin` 指向 GitHub 上的 `Urban-Climate-Risk-Sentinel`，`.gitignore` 已受跟踪。没有 `supabase/config.toml` 等 Supabase 本地配置文件，也未建立 `.gitattributes`；提交数与 tracked 文件数以 `git log`、`git ls-files` 输出为准。
+- 当前目录是 Git 仓库：分支 `master`，远端 `origin` 指向 GitHub 上的 `Urban-Climate-Risk-Sentinel`，`.gitignore` 已受跟踪。没有 `supabase/config.toml` 等 Supabase 本地配置文件。`.gitattributes` 固定依赖原始字节、数据文件行尾和地形二进制。提交数与 tracked 文件数以 `git log`、`git ls-files` 输出为准。
 - `package.json` 没有 npm `dependencies` 或 `devDependencies`，根目录没有 lockfile；运行与现有脚本无需 `npm install`。
 - GUI 验收依赖单独装：`work/gui/package.json` + `work/gui/package-lock.json` 只声明 playwright（Apache-2.0，精确版本，要求 Node ≥ 20）。一次性安装 `cd work/gui && npm ci && npx playwright install chromium`；该依赖不参与 `npm start`、`npm run verify`，也不抬高主程序的 Node ≥ 18 基线。当前 `work/gui/node_modules/` 已安装，可直接运行三个 runner；未安装时它们给出安装指引并以退出码 2 结束，不裸抛 `MODULE_NOT_FOUND`。
 - 当前未部署公网服务。本地服务器只监听 `127.0.0.1`，不监听所有网卡。
@@ -121,7 +121,7 @@ Windows 可双击 `start.bat`，macOS / Linux 可执行 `./start.sh`。启动脚
 
 预览文件为 `offline-preview/城市气候风险哨兵-离线预览.html`，由 `work/build-standalone.mjs` 生成。运行时代码位于该脚本的 `RUNTIME_JS`，模式判定如下：
 
-1. `file://` 恒为 stub：重放内联冻结样例，调用内联真实天气、汇率、气候和 LLM 核心；LLM 分支剥离密钥请求头，因此使用本地 demo 语义。
+1. `file://` 直接打开时，离线预览使用内联名录、历史事件、地形、图表及冻结样例。天气、汇率、气候和 LLM 执行同源核心，LLM 路由剥离密钥请求头并使用本地规则。点击外部资料链接需联网。
 2. HTTP(S) 先请求同源 `/api/health`。仅当响应 `ok` 且 `service === 'earth-showroom'` 时进入 server 模式。
 3. server 模式下，所有请求经 `RAW_FETCH` 透传真实服务器，包括 `/api/llm/*`；不会应用 stub 的 LLM 密钥剥离。
 4. 静态托管探测失败、超时或返回不匹配时进入 stub，使用内联样例；样例未覆盖的上游返回不可达。
@@ -139,8 +139,10 @@ Windows 可双击 `start.bat`，macOS / Linux 可执行 `./start.sh`。启动脚
 | satellite.js | 6.0.2 | `vendor/satellite.js/6.0.2/` | MIT |
 | pbf | 3.3.0 | `vendor/pbf/3.3.0/` | MIT |
 | i18next | 27.2.7 | `vendor/i18next/27.2.7/` | MIT |
+| auto-animate | 0.10.2 | `vendor/auto-animate/0.10.2/` | MIT |
+| uPlot | 1.6.32 | `vendor/uplot/1.6.32/` | MIT |
 
-主版本以本地依赖为主路径；部分既有库在同版本 CDN 镜像中保留加载失败回退，i18next 仅从本地 UMD 加载。预览版内联所需 Three.js WebGL 构建并禁用 CDN 回退。
+主版本优先从本地加载。部分既有库保留同版本 CDN 回退。i18next 和 uPlot 仅从本地载入，图表不可用时保留时间轴和数字读数。预览版内联所需代码，禁用 CDN 回退。
 
 日地视角的写实行星贴图不属于第三方代码依赖：8 个贴图文件与 `planet-textures-lock.json` 落在 `assets/planets/`，由 `work/fetch-planet-textures.mjs` 落地并通过 `--check` 做零网络 SHA-256 复核，因此不放进 `vendor/`（`fetch-vendor --check` 会对 `vendor/` 做全目录孤儿检测）。
 
@@ -157,6 +159,9 @@ node work/fetch-vendor.mjs --check
 |---|---|
 | `index.html` 的 `data-cities` | 八个重点城市展签数据 |
 | `index.html` 的 `data-capitals` | 全球首都名称与经纬度 |
+| `data/china/places-v1.json` | 34 个分组的代表点及别名。新地点的天气与研判请求复用现有 `lat`、`lon` 参数 |
+| `data/events/manifest.json` | 版本化索引，链接同目录四个 UTC 逐小时事件包。服务端无需新增代理 |
+| `data/relief/etopo1-8m.bin` | 应按原字节提供的 gzip 压缩数据，浏览器通过 DecompressionStream 读取。无需额外设置 Content-Encoding。不可用时显示原矢量地球 |
 | `index.html` 的 `data-geo` | 地球底图内联 GeoJSON；不是独立数据目录 |
 | `data/samples/manifest.json` | 冻结样例清单与采集时间 |
 | `data/samples/upstream/` | 按上游格式保存的冻结响应 |
@@ -165,7 +170,7 @@ node work/fetch-vendor.mjs --check
 | `offline-preview/城市气候风险哨兵-离线预览.html` | 单 HTML 预览生成产物 |
 | `offline-preview/README.md` | 预览目录生成说明 |
 
-样例保留原始采集日期，不代表当前观测。文件数量、JSON 大小和预览 HTML 大小易随构建变化，以对应检查或构建命令输出为准，不在文档中固定。
+样例保留原始采集日期，不代表当前观测。气象点位按四位小数匹配，未命中的查询不会返回最近城市的样例。带有独立来源与时间的历史事件包只用于回顾。详见[名录与历史事件](data/ATLAS.md)。
 
 ## 8. 验证与构建命令
 
@@ -175,6 +180,10 @@ node work/fetch-vendor.mjs --check
 npm run validate          # check-locales + check-html
 npm run locales:build     # 生成 resources.generated.js
 npm run locales:check     # 六语资源与生成漂移
+npm run check:atlas       # 城市名录、案例、比较和导出
+npm run check:locations   # 全部地点的天气与气候请求
+npm run check:relief      # 地形数值与位置
+npm run check:preview     # 预览构建一致性
 npm run check:i18n        # i18n 单元测试
 npm run check:vendor      # 依赖基线
 npm run check:offline     # 离线与预览运行时
@@ -259,4 +268,4 @@ supabase functions deploy llm --project-ref <project-ref>
 node work/pack.mjs --dry-run
 ```
 
-文件清单和压缩大小以命令输出为准。正式 `npm run pack` 会生成 ZIP：环境文件（保留 `.env.example`）、`.git/`、`node_modules/` 与本地 Agent 状态目录（`.mimosa/`、`.qoder/`、`.zcode/`）已被排除规则跳过，但日志、PDF/PPTX 与 `work/ui-audit-*` 一类审计目录不在排除范围，正式打包前先跑一次 `--dry-run` 审阅完整清单；打包器的必需文件、疑似密钥、体积和 CRC 检查不能替代人工复核。
+文件清单和压缩大小以命令实际输出为准。`npm run pack` 会创建 ZIP，并跳过 `.git/`、`node_modules/`、本地 Agent 状态、环境文件（保留 `.env.example`）、日志、常见私钥文件和界面验收的生成目录。`work/gui/` 仅保留依赖清单、锁文件与忽略规则。请先通过 `--dry-run` 复核完整清单，尤其留意临时文档、PDF 和 PPTX。

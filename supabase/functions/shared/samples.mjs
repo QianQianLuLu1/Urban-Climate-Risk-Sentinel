@@ -7,23 +7,23 @@ export function createSampleReplay(manifest, readSample) {
       .map(([key, value]) => key.toLowerCase() + '=' + value).sort();
   }
   function coordOf(url) {
-    const lat = parseFloat(url.searchParams.get('latitude') ?? url.searchParams.get('lat'));
-    const lon = parseFloat(url.searchParams.get('longitude') ?? url.searchParams.get('lon'));
+    const coordinate = value => /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)$/.test(value?.trim() || '') ? Number(value) : NaN;
+    const lat = coordinate(url.searchParams.get('latitude') ?? url.searchParams.get('lat'));
+    const lon = coordinate(url.searchParams.get('longitude') ?? url.searchParams.get('lon'));
     return Number.isFinite(lat) && Number.isFinite(lon)
       ? { lat: Math.round(lat * 1e4) / 1e4, lon: Math.round(lon * 1e4) / 1e4 } : null;
   }
   function lookup(url) {
     const pinned = pinnedOf(url), point = coordOf(url);
-    let best = null, bestDistance = Infinity;
+    if (!point && ['lat', 'lon', 'latitude', 'longitude'].some(k => url.searchParams.has(k))) return null;
+    // A point query is covered only by the exact location (four-decimal API precision).
+    // Never fill an uncovered city with its nearest neighbour or a global fixture.
     for (const row of manifest.routes || []) {
       if (row.host !== url.hostname || row.path !== url.pathname) continue;
       if (row.pinned.length !== pinned.length || row.pinned.some((value, i) => value !== pinned[i])) continue;
-      const distance = point && row.lat != null
-        ? (point.lat - row.lat) ** 2 + ((point.lon - row.lon) * Math.cos(point.lat * Math.PI / 180)) ** 2
-        : Infinity;
-      if (!best || distance < bestDistance) { best = row; bestDistance = distance; }
+      if (point ? row.lat === point.lat && row.lon === point.lon : row.lat == null && row.lon == null) return row;
     }
-    return best;
+    return null;
   }
   function lookupSample(url) {
     const exact = lookup(url);
